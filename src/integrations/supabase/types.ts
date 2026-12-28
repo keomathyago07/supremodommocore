@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.1"
   }
   public: {
     Tables: {
@@ -24,6 +24,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -47,7 +48,7 @@ export type Database = {
       ai_memory: {
         Row: {
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           id: string
           lottery: string
           memory_type: string
@@ -55,9 +56,10 @@ export type Database = {
           user_id: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           lottery: string
           memory_type: string
@@ -67,7 +69,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           lottery?: string
           memory_type?: string
@@ -89,6 +91,7 @@ export type Database = {
           numero: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           atraso: number
           concurso_referencia?: number | null
@@ -120,6 +123,7 @@ export type Database = {
           loteria: string
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           hash: string
@@ -145,6 +149,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -201,6 +206,7 @@ export type Database = {
           user_id: string
           valor_premio: number | null
         }
+        ComputedFields: never
         Insert: {
           aposta_pendente_id?: string | null
           colunas_supersete?: Json | null
@@ -300,6 +306,7 @@ export type Database = {
           trevos_maismilionaria: number[] | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           colunas_supersete?: Json | null
           concurso?: number | null
@@ -359,6 +366,7 @@ export type Database = {
           roi_estimado: number | null
           taxa_premiacao: number | null
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string | null
           data_teste?: string | null
@@ -402,6 +410,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           checked_at?: string | null
           concurso: number
@@ -446,6 +455,7 @@ export type Database = {
           numero: number
           prob_proximo: number | null
         }
+        ComputedFields: never
         Insert: {
           amplitude?: number | null
           atualizado?: string | null
@@ -476,6 +486,7 @@ export type Database = {
           num_b: number
           suporte: number | null
         }
+        ComputedFields: never
         Insert: {
           atualizado?: string | null
           confianca?: number | null
@@ -501,6 +512,7 @@ export type Database = {
           chave: string
           nome: string
         }
+        ComputedFields: never
         Insert: {
           chave?: string
           nome: string
@@ -522,6 +534,7 @@ export type Database = {
           timeout_stacking_ms: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           loteria: string
           peso_lstm?: number
@@ -556,6 +569,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           aposta_id?: string | null
           created_at?: string
@@ -598,6 +612,7 @@ export type Database = {
           valor_bruto: number
           valor_liquido: number
         }
+        ComputedFields: never
         Insert: {
           acertos?: number
           aposta_confirmada_id?: string | null
@@ -652,6 +667,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auto_approve?: boolean
           created_at?: string
@@ -684,6 +700,7 @@ export type Database = {
           numbers: number[]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           concurso: number
           confidence: number
@@ -719,6 +736,7 @@ export type Database = {
           tipo: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -752,6 +770,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ciclos?: number | null
           created_at?: string
@@ -785,6 +804,7 @@ export type Database = {
           titulo: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id?: string | null
@@ -811,16 +831,17 @@ export type Database = {
         Row: {
           active_level: string
           created_at: string
-          custom_goals: Json
+          custom_goals: NonNullable<Json>
           device_id: string | null
           id: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active_level?: string
           created_at?: string
-          custom_goals?: Json
+          custom_goals?: NonNullable<Json>
           device_id?: string | null
           id?: string
           updated_at?: string
@@ -829,7 +850,7 @@ export type Database = {
         Update: {
           active_level?: string
           created_at?: string
-          custom_goals?: Json
+          custom_goals?: NonNullable<Json>
           device_id?: string | null
           id?: string
           updated_at?: string
@@ -849,6 +870,7 @@ export type Database = {
           runs_total: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           job: string
           last_run_at?: string | null
@@ -882,6 +904,7 @@ export type Database = {
           threshold_atraso: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           dias_semana: number[]
           hora_sorteio?: string
@@ -914,6 +937,7 @@ export type Database = {
           titulo: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           corpo?: string | null
           criado_em?: string
@@ -952,6 +976,7 @@ export type Database = {
           prob_acumulo: number | null
           prob_ganhador: number | null
         }
+        ComputedFields: never
         Insert: {
           concurso_alvo: number
           confianca?: number | null
@@ -979,6 +1004,7 @@ export type Database = {
           data_proxima: string | null
           loteria: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           concurso_atual: number
@@ -1003,6 +1029,7 @@ export type Database = {
           regime_id: number
           regime_nome: string | null
         }
+        ComputedFields: never
         Insert: {
           concurso: number
           detectado_em?: string | null
@@ -1041,6 +1068,7 @@ export type Database = {
           total_winners: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bet_numbers?: number[]
           checked_at?: string
@@ -1089,6 +1117,7 @@ export type Database = {
           raw_response: Json | null
           valor_proximo: number | null
         }
+        ComputedFields: never
         Insert: {
           acumulado?: boolean | null
           concurso: number
@@ -1121,6 +1150,7 @@ export type Database = {
           numero: number
           score: number
         }
+        ComputedFields: never
         Insert: {
           atualizado?: string | null
           componentes?: Json | null
@@ -1150,6 +1180,7 @@ export type Database = {
           tentativa: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           contexto?: Json | null
           created_at?: string
@@ -1182,40 +1213,41 @@ export type Database = {
           algoritmo: string
           amostras: number
           brier_score: number
-          calibracao: Json
+          calibracao: NonNullable<Json>
           ci_high: number
           ci_low: number
           created_at: string
-          faixa_acertos: Json
+          faixa_acertos: NonNullable<Json>
           garantia_nivel: string
           hit_rate: number
           ia_engine: string
           id: string
           loteria: string
           observacoes: string | null
-          parametros: Json
+          parametros: NonNullable<Json>
           precisao: number
           risk_level: string
           roi_simulado: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           acertos_total?: number
           algoritmo: string
           amostras?: number
           brier_score?: number
-          calibracao?: Json
+          calibracao?: NonNullable<Json>
           ci_high?: number
           ci_low?: number
           created_at?: string
-          faixa_acertos?: Json
+          faixa_acertos?: NonNullable<Json>
           garantia_nivel?: string
           hit_rate?: number
           ia_engine: string
           id?: string
           loteria: string
           observacoes?: string | null
-          parametros?: Json
+          parametros?: NonNullable<Json>
           precisao?: number
           risk_level?: string
           roi_simulado?: number
@@ -1226,18 +1258,18 @@ export type Database = {
           algoritmo?: string
           amostras?: number
           brier_score?: number
-          calibracao?: Json
+          calibracao?: NonNullable<Json>
           ci_high?: number
           ci_low?: number
           created_at?: string
-          faixa_acertos?: Json
+          faixa_acertos?: NonNullable<Json>
           garantia_nivel?: string
           hit_rate?: number
           ia_engine?: string
           id?: string
           loteria?: string
           observacoes?: string | null
-          parametros?: Json
+          parametros?: NonNullable<Json>
           precisao?: number
           risk_level?: string
           roi_simulado?: number
@@ -1265,6 +1297,7 @@ export type Database = {
           user_id: string
           window_size: number
         }
+        ComputedFields: never
         Insert: {
           algoritmos?: string[]
           ativo?: boolean
@@ -1323,6 +1356,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           algoritmo: string
           amostras?: number | null
@@ -1392,6 +1426,7 @@ export type Database = {
           valor_total: number | null
           verificado_em: string | null
         }
+        ComputedFields: never
         Insert: {
           acertos_s1?: number
           acertos_s2?: number | null
@@ -1478,6 +1513,7 @@ export type Database = {
           user_id: string | null
           verificadas: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_financeiro_resumo: {
@@ -1492,6 +1528,7 @@ export type Database = {
           total_premiadas: number | null
           user_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -1535,7 +1572,10 @@ export type Database = {
             }
             Returns: string
           }
-      limpar_dedupe_expirado: { Args: never; Returns: number }
+      limpar_dedupe_expirado: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       tem_sorteio_hoje: { Args: { p_loteria: string }; Returns: boolean }
     }
     Enums: {
