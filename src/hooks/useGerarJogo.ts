@@ -346,6 +346,7 @@ export function useGerarJogo() {
       const { data,error } = await supabase.functions.invoke('envio-previsoes',{body:{manual:true,loteria}});
       if(error) throw new Error(await error.context?.text?.() || error.message);
       if(data?.error) throw new Error(data.error);
+      if (data?.falhas?.includes(loteria)) throw new Error('O próximo concurso oficial ainda não foi confirmado. Nenhum jogo novo foi salvo.');
       window.dispatchEvent(new Event('operations-changed'));
       window.dispatchEvent(new Event('aposta-gerada'));
       toast({title:`${cfg.nome}: jogo do dia salvo`,description:'O mesmo jogo estará disponível em todos os aparelhos. Não é uma aposta paga.'});

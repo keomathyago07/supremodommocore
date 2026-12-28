@@ -1641,6 +1641,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      registrar_conferencia_oficial: {
+        Args: { p_aposta_id: string; p_resultado: Json }
+        Returns: boolean
+      }
       resumo_desempenho_loterias: {
         Args: Record<PropertyKey, never>
         Returns: {

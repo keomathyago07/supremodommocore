@@ -13,6 +13,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
+import {authenticateCronRequest} from "../_shared/cron-auth.ts";
+
 const JOB = "atlas_ingest_diario";
 const LEASE_MS = 4 * 60 * 1000;      // lease de 4 minutos
 const BACKFILL_BUDGET = 12;          // máximo de concursos históricos por execução
@@ -123,6 +125,12 @@ Deno.serve(async (req) => {
       status, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
 
+  if(authenticateCronRequest(req)!==null){
+    const token=req.headers.get('Authorization')?.replace(/^Bearer /,'');
+    if(!token)return json({error:'Unauthorized'},401);
+    const {data,error}=await db.auth.getUser(token);if(error||!data.user)return json({error:'Unauthorized'},401);
+  }
+
   // 1) Guard de pausa
   const { data: job } = await db.from("ingest_jobs").select("*").eq("job", JOB).maybeSingle();
   if (job?.paused) {
@@ -155,7 +163,7 @@ Deno.serve(async (req) => {
         data_apuracao: ultimo.data_apuracao,
         acumulado: ultimo.acumulado,
         valor_proximo: ultimo.valor_proximo,
-        raw_response: ultimo.raw as Record<string, unknown>,
+        raw_response: {...ultimo.raw as Record<string, unknown>,_fonte:ultimo.fonte,_coletado_em:new Date().toISOString()},
       }, { onConflict: "loteria,concurso" });
       if (upErr) { falhas++; resumo[loteria] = `erro_db: ${upErr.message}`; continue; }
       inseridos++;
@@ -183,7 +191,7 @@ Deno.serve(async (req) => {
           await db.from("resultados_sorteios").upsert({
             loteria, concurso: d.concurso, dezenas: d.dezenas,
             data_apuracao: d.data_apuracao, acumulado: d.acumulado,
-            valor_proximo: d.valor_proximo, raw_response: d.raw as Record<string, unknown>,
+            valor_proximo: d.valor_proximo, raw_response: {...d.raw as Record<string, unknown>,_fonte:d.fonte,_coletado_em:new Date().toISOString()},
           }, { onConflict: "loteria,concurso" });
           backfill++;
         }

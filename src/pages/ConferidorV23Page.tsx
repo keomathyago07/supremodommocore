@@ -17,11 +17,7 @@ const CORES: Record<string, string> = {
   lotomania: "#F78100", timemania: "#00A6E2", duplasena: "#A6CE2E",
   diadesorte: "#F08E12", supersete: "#009444", maismilionaria: "#27259F",
 };
-const CALENDARIO: Record<string, number[]> = {
-  megasena: [2, 4, 6], lotofacil: [1, 2, 3, 4, 5, 6], quina: [1, 2, 3, 4, 5, 6],
-  lotomania: [1, 3, 5], timemania: [2, 4, 6], duplasena: [2, 4, 6],
-  diadesorte: [1, 2, 4, 6], supersete: [1, 3], maismilionaria: [2, 6],
-};
+import { DAILY_CALENDAR as CALENDARIO } from "../../supabase/functions/_shared/daily-rules";
 
 function dataHojeBRT(): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -83,10 +79,12 @@ export default function ConferidorV23Page() {
 
   useEffect(() => {
     carregarDados();
+    const changed=()=>{void carregarDados();};window.addEventListener("operations-changed",changed);
     if (sorteio_passou) {
       const iv = setInterval(carregarDados, 5 * 60 * 1000);
-      return () => clearInterval(iv);
+      return () => {clearInterval(iv);window.removeEventListener("operations-changed",changed);};
     }
+    return ()=>window.removeEventListener("operations-changed",changed);
   }, [carregarDados, sorteio_passou]);
 
   const conferirAgora = async () => {
@@ -178,8 +176,8 @@ export default function ConferidorV23Page() {
                   const acertados = res
                     ? ap.numeros.filter((n: number) => numeros_reais.includes(n))
                     : [];
-                  const conferida = !!res;
-                  const premiada = conferida && acertados.length >= 4;
+                  const conferida = ap.status_verificacao === "verificada";
+                  const premiada = conferida && Number(ap.valor_premio) > 0;
                   return (
                     <div key={ap.id}
                       className={`rounded-lg p-2 mb-2 border ${
@@ -201,11 +199,11 @@ export default function ConferidorV23Page() {
                       {conferida && (
                         <div className="mt-2 flex items-center gap-3 text-xs">
                           <span className={premiada ? "text-green-500 font-bold" : "text-muted-foreground"}>
-                            {acertados.length} acertos
+                            {ap.pontos_acertados ?? 0} acertos
                           </span>
                           {premiada && (
                             <span className="text-green-500 flex items-center gap-1">
-                              <Trophy className="w-3 h-3" /> PREMIADA!
+                              <Trophy className="w-3 h-3" /> Prêmio registrado: R$ {Number(ap.valor_premio).toFixed(2)}
                             </span>
                           )}
                         </div>

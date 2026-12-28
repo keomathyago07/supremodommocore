@@ -5,6 +5,8 @@
 // timeout curto por tentativa e normalização de payload.
 // ============================================================
 
+import { getRecordedResult } from '@/lib/recordedResults';
+
 export interface NormalizedDraw {
   concurso: string;
   numbers: number[];
@@ -86,6 +88,10 @@ export async function fetchLottery(
   lottery: string,
   config: IngestionConfig = { apis: DEFAULT_APIS },
 ): Promise<NormalizedDraw | null> {
+  if (!config.apis?.length || config.apis === DEFAULT_APIS) {
+    const recorded = await getRecordedResult(lottery);
+    return recorded ? normalize(recorded) : null;
+  }
   const cfg = {
     apis: config.apis?.length ? config.apis : DEFAULT_APIS,
     pathTemplate: config.pathTemplate ?? defaultPath,

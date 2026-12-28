@@ -1,11 +1,17 @@
 // Núcleo: painel único de sincronia + teste honesto das estratégias contra jogos aleatórios.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Activity, FlaskConical, RefreshCw } from "lucide-react";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { PerformancePanel,CloudCostsPanel,LotterySourcesPanel } from "@/components/OperationsPanels";
+import AgendaPrevisaoCard from "@/components/AgendaPrevisaoCard";
+import { useOperationsSync } from "@/hooks/useOperationsSync";
+import { useAuth } from "@/hooks/useAuth";
 
 const LOT: Record<string, { nome: string; min: number; max: number; qtd: number }> = {
   megasena: { nome: "Mega-Sena", min: 1, max: 60, qtd: 6 },
@@ -47,32 +53,32 @@ function testar(loteria: string, sorteios: number[][]): Linha | null {
 }
 
 export default function NucleoPage() {
-  const [itens, setItens] = useState<Item[]>([]);
+  const {user}=useAuth();const qc=useQueryClient();const sync=useOperationsSync();
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [busy, setBusy] = useState(false);
   const [testando, setTestando] = useState(false);
 
-  const carregar = async () => {
+  const state=useQuery({queryKey:["operations","nucleus",user?.id],enabled:!!user,queryFn:async () => {
     const [jobs, res, envios, pend] = await Promise.all([
       supabase.from("ingest_jobs").select("job, paused, pause_reason, last_run_at, last_status"),
       supabase.from("resultados_sorteios").select("loteria, concurso, created_at").order("created_at", { ascending: false }).limit(1),
       supabase.from("envio_previsoes_log").select("created_at, status").order("created_at", { ascending: false }).limit(1),
       supabase.from("apostas_confirmadas").select("id", { count: "exact", head: true }).eq("status_verificacao", "aguardando_sorteio"),
     ]);
+    for(const response of [jobs,res,envios,pend])if(response.error)throw response.error;
     const lista: Item[] = (jobs.data ?? []).map((j: any) => ({
       nome: `Tarefa automática: ${j.job}`,
-      ok: j.paused ? false : j.last_status ? !/erro|fail/i.test(j.last_status) : null,
+      ok: j.paused || (j.last_run_at && Date.now()-new Date(j.last_run_at).getTime()>86400000) ? false : j.last_status ? !/erro|fail/i.test(j.last_status) : null,
       detalhe: j.paused ? `Pausada: ${j.pause_reason ?? ""}` : `Última execução ${fmt(j.last_run_at)} · ${j.last_status ?? "sem registro"}`,
     }));
     const r = res.data?.[0] as any;
-    lista.unshift({ nome: "Coleta de resultados oficiais", ok: !!r, detalhe: r ? `Último: ${LOT[r.loteria]?.nome ?? r.loteria} #${r.concurso} em ${fmt(r.created_at)}` : "Nenhum resultado" });
+    lista.unshift({ nome: "Coleta de resultados oficiais", ok: r ? Date.now()-new Date(r.created_at).getTime()<86400000 : null, detalhe: r ? `Último: ${LOT[r.loteria]?.nome ?? r.loteria} #${r.concurso} em ${fmt(r.created_at)} · resultados antigos não confirmam o sorteio de hoje` : "Nenhum resultado" });
     const e = envios.data?.[0] as any;
-    lista.push({ nome: "Envio dos jogos do dia", ok: e ? e.status !== "erro" : null, detalhe: e ? `Último envio ${fmt(e.created_at)} · ${e.status}` : "Nenhum envio ainda — ative o horário em Previsões" });
-    lista.push({ nome: "Apostas aguardando conferência", ok: true, detalhe: `${pend.count ?? 0} aposta(s)` });
-    setItens(lista);
-  };
-
-  useEffect(() => { carregar(); }, []);
+    lista.push({ nome: "Envio dos jogos do dia", ok: e ? e.status === "enviado" : null, detalhe: e ? `Último envio ${fmt(e.created_at)} · ${e.status}` : "Nenhum envio ainda — ative o horário em Previsões" });
+    lista.push({ nome: "Apostas aguardando conferência", ok: pend.count ? null : true, detalhe: `${pend.count ?? 0} aposta(s) · a data e o concurso precisam corresponder ao resultado oficial` });
+    return lista;
+  }});
+  const itens=state.data??[];
 
   const rodarTudo = async () => {
     setBusy(true);
@@ -81,8 +87,10 @@ export default function NucleoPage() {
       supabase.functions.invoke("conferidor-v23", { body: {} }),
     ]);
     const falhas = passos.filter(p => p.status === "rejected" || (p.value as any)?.error).length;
-    falhas ? toast.warning(`${2 - falhas} de 2 etapas concluídas`) : toast.success("Coleta e conferência executadas");
-    await carregar(); setBusy(false);
+    const conferencia = passos[1];
+    const resultado = conferencia.status === 'fulfilled' ? conferencia.value.data : null;
+    falhas ? toast.warning(`${2 - falhas} de 2 etapas concluídas`) : toast.info(`${resultado?.conferidas ?? 0} apostas conferidas · ${resultado?.pendentes ?? 0} aguardando resultado oficial`);
+    await qc.invalidateQueries({queryKey:["operations"]}); setBusy(false);
   };
 
   const rodarTeste = async () => {
@@ -97,7 +105,7 @@ export default function NucleoPage() {
   };
 
   return (
-    <div className="p-6 space-y-6 max-w-5xl">
+    <div className="p-3 sm:p-6 space-y-6 max-w-6xl">
       <div>
         <h1 className="text-3xl font-display font-bold text-primary flex items-center gap-2"><Activity className="w-7 h-7" /> Núcleo</h1>
         <p className="text-sm text-muted-foreground">Situação de todas as partes do programa e um teste honesto das estratégias.</p>
@@ -105,10 +113,11 @@ export default function NucleoPage() {
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Sincronia</CardTitle>
+          <CardTitle>Sincronia <Badge variant="outline">{sync}</Badge></CardTitle>
           <Button onClick={rodarTudo} disabled={busy}><RefreshCw className={`w-4 h-4 mr-2 ${busy ? "animate-spin" : ""}`} />Executar tudo agora</Button>
         </CardHeader>
         <CardContent className="space-y-2">
+          {state.isLoading && <p>Carregando situação…</p>}{state.isError && <p role="alert" className="text-destructive">Não foi possível atualizar a situação.</p>}
           {itens.map((i) => (
             <div key={i.nome} className="flex items-center justify-between border-b border-border/40 py-2 text-sm gap-3">
               <div><div className="font-semibold">{i.nome}</div><div className="text-xs text-muted-foreground">{i.detalhe}</div></div>
@@ -118,6 +127,11 @@ export default function NucleoPage() {
         </CardContent>
       </Card>
 
+      <p className="text-xs text-muted-foreground">Avisos no app são registrados em Notificações. Avisos no celular com o app fechado aguardam conexão de notificações e permissão em cada aparelho.</p>
+      <AgendaPrevisaoCard />
+      <PerformancePanel />
+      <CloudCostsPanel />
+      <LotterySourcesPanel />
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="flex items-center gap-2"><FlaskConical className="w-5 h-5" />Teste das estratégias</CardTitle>
@@ -129,7 +143,7 @@ export default function NucleoPage() {
             comparada a jogos aleatórios. Diferenças pequenas são acaso: os sorteios são aleatórios.
           </p>
           {linhas.length > 0 && (
-            <table className="w-full text-xs">
+            <div className="overflow-x-auto"><table className="w-full text-xs min-w-[500px]">
               <thead><tr className="text-muted-foreground text-left"><th>Loteria</th><th>Testes</th><th>Mais sorteados</th><th>Mais atrasados</th><th>Aleatório</th></tr></thead>
               <tbody>
                 {linhas.map(l => (
@@ -139,7 +153,7 @@ export default function NucleoPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </CardContent>
       </Card>

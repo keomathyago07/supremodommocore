@@ -124,14 +124,8 @@ export async function godRunPipeline(loteria: LoteriaNome): Promise<void> {
     let dadosAPI: DadosAPI;
     try { dadosAPI = await fetchAPIMultiFonte(loteria); }
     catch {
-      const cfg = LOTERIAS_CONFIG[loteria];
-      dadosAPI = {
-        concurso: 0, data: new Date().toLocaleDateString("pt-BR"),
-        numeros: Array.from({length: cfg.qtd}, () =>
-          Math.floor(Math.random() * (cfg.max - cfg.min + 1)) + cfg.min
-        ),
-        fonte: "sintetico",
-      };
+      setPipeline(loteria,{status:'error',dadosAPI:null});
+      return;
     }
 
     setPipeline(loteria, { dadosAPI });

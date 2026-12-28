@@ -33,20 +33,6 @@ interface RespostaCaixa {
   premiacoes?: Array<{ descricao: string; faixa: number; ganhadores: number; valorPremio: number }>;
 }
 
-async function buscarResultadoCaixa(loteria: LoteriaNome): Promise<RespostaCaixa | null> {
-  const slug = SLUGS[loteria];
-  const urls = [
-    `https://servicebus2.caixa.gov.br/portaldeloterias/api/${slug}/`,
-    `https://api.guidi.dev.br/loteria/${slug}/ultimo`,
-  ];
-  for (const url of urls) {
-    try {
-      const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
-      if (r.ok) return await r.json();
-    } catch { /* next */ }
-  }
-  return null;
-}
 
 function calcAcertos(apostados: number[], sorteados: number[]): number {
   const s = new Set(sorteados.map(Number));
@@ -161,72 +147,14 @@ export function VerificadorSorteios() {
       // Conferência oficial gravada no servidor
       await supabase.functions.invoke('conferidor-v23', { body: {} }).catch(() => null);
 
-      const { data: apostas } = await supabase
-        .from('apostas_confirmadas')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('status_verificacao', 'aguardando_sorteio');
-
-      if (!apostas?.length) {
-        toast({ title: 'Sem apostas', description: 'Nenhuma aposta confirmada para verificar.' });
-        return;
-      }
-
-      const resultados: Conferencia[] = [];
-
-      for (const ap of apostas) {
-        const loteria = ap.loteria as LoteriaNome;
-        const cfg = CONFIG_LOTERIAS[loteria];
-        if (!cfg) continue;
-
-        const raw = await buscarResultadoCaixa(loteria);
-        if (!raw?.dezenas?.length) continue;
-
-        const sor1 = raw.dezenas.map(Number);
-        const ac1 = calcAcertos(ap.numeros as number[], sor1);
-        const f1 = faixaPremio(loteria, ac1);
-
-        let ac2: number | undefined;
-        let f2: string | null | undefined;
-
-        // Dupla Sena: 2 sorteios
-        if (loteria === 'duplasena' && raw.dezenas2Sorteio?.length) {
-          ac2 = calcAcertos(ap.numeros as number[], raw.dezenas2Sorteio.map(Number));
-          f2 = faixaPremio('duplasena', ac2);
-        }
-
-        // Lotomania: invertido
-        if (loteria === 'lotomania' && (ap as any).numeros_invertido?.length) {
-          ac2 = calcAcertos((ap as any).numeros_invertido as number[], sor1);
-          f2 = faixaPremio('lotomania', ac2);
-        }
-
-        // Especiais
-        const timeAcertou = !!(ap as any).time_timemania && (ap as any).time_timemania === (raw.nomeTimeCoracao ?? raw.timCoracao);
-        const mesAcertou = !!(ap as any).mes_da_sorte && (ap as any).mes_da_sorte === raw.mesSorte;
-        const trevosSort = (raw.trevos ?? []).map(Number);
-        const trevosAcertados = (ap as any).trevos_maismilionaria
-          ? ((ap as any).trevos_maismilionaria as number[]).filter((t: number) => trevosSort.includes(t)).length
-          : undefined;
-
-        const premiado = ac1 >= cfg.minAcertos || (ac2 !== undefined && ac2 >= cfg.minAcertos);
-        const dentroPadrao = ac1 >= cfg.minAcertos;
-
-        // Gravação de resultados/prêmios é feita somente pelo servidor (conferidor-v23).
-
-        resultados.push({
-          loteria, concurso: raw.numero ?? raw.numeroConcurso,
-          data_sorteio: raw.dataApuracao, acertos1: ac1, faixa1: f1,
-          acertos2: ac2, faixa2: f2,
-          premiado, dentroPadrao, timeAcertou, mesAcertou, trevosAcertados,
-        });
-
-        if (premiado) {
-          toast({ title: `🏆 ${cfg.nome} PREMIADO!`, description: `${ac1} acertos` });
-        }
-
-        await new Promise(r => setTimeout(r, 1200));
-      }
+      const {data:apostas,error}=await supabase.from('verificacoes_sorteio').select('*').eq('user_id',user.id).order('verificado_em',{ascending:false}).order('id').limit(50);
+      if(error)throw error;
+      const resultados: Conferencia[] = (apostas??[]).map(ap=>({
+        loteria:ap.loteria as LoteriaNome,concurso:ap.concurso,data_sorteio:ap.data_sorteio,
+        acertos1:ap.acertos_s1,faixa1:ap.faixa_s1,acertos2:ap.acertos_s2??undefined,faixa2:ap.faixa_s2,
+        premiado:ap.premiado??false,dentroPadrao:ap.dentro_padrao??false,
+        timeAcertou:ap.time_acertou??false,mesAcertou:ap.mes_acertou??false,trevosAcertados:ap.trevos_acertados??undefined,
+      }));
 
       setConferencias(resultados);
       setUltimaVer(new Date().toLocaleTimeString('pt-BR'));

@@ -24,6 +24,8 @@ import {
 } from '@/components/ui/select';
 import { CONFIG_LOTERIAS, type LoteriaNome, useGerarJogo } from '@/hooks/useGerarJogo';
 import PrevisaoIAPanel from '@/components/PrevisaoIAPanel';
+import AgendaPrevisaoCard from '@/components/AgendaPrevisaoCard';
+import { loteriasDeHoje } from '@/lib/previsaoAgendada';
 import type { LoteriaSlug } from '@/lib/historicalIntel';
 
 interface ApostaPendente {
@@ -244,7 +246,7 @@ function CardAposta({
 
           <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
             <Calendar className="w-3 h-3" />
-            <span>{new Date(isPendente ? (aposta as ApostaPendente).horario_envio : (aposta as ApostaConfirmada).horario_confirmacao).toLocaleString('pt-BR')}</span>
+            <span>{new Date(isPendente ? (aposta as ApostaPendente).horario_envio : (aposta as ApostaConfirmada).horario_confirmacao).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})}</span>
           </div>
 
           {isPendente && onConfirmar && onRemover && (
@@ -295,7 +297,7 @@ export default function MinhaApostaPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null);
   const [modo, setModo] = useState<'automatico' | 'manual'>('automatico');
-  const [loteriaManual, setLoteriaManual] = useState<LoteriaNome>('megasena');
+  const [loteriaManual, setLoteriaManual] = useState<LoteriaNome>(()=>loteriasDeHoje()[0]??'megasena');
   const { gerarJogo, gerando } = useGerarJogo();
   const { toast } = useToast();
 
@@ -321,12 +323,10 @@ export default function MinhaApostaPage() {
     carregar();
     const h = () => carregar();
     window.addEventListener('aposta-gerada', h);
-    const ch1 = supabase.channel('pend-rt').on('postgres_changes', { event: '*', schema: 'public', table: 'apostas_pendentes' }, carregar).subscribe();
-    const ch2 = supabase.channel('conf-rt').on('postgres_changes', { event: '*', schema: 'public', table: 'apostas_confirmadas' }, carregar).subscribe();
+    window.addEventListener('operations-changed',h);
     return () => {
-      window.removeEventListener('aposta-gerada', h);
-      supabase.removeChannel(ch1);
-      supabase.removeChannel(ch2);
+      window.removeEventListener('aposta-gerada',h);
+      window.removeEventListener('operations-changed',h);
     };
   }, [carregar]);
 
@@ -374,7 +374,7 @@ export default function MinhaApostaPage() {
       {modo === 'automatico' && (
         <div className="flex items-center gap-3 p-3 bg-primary/10 border border-primary/20 rounded-xl">
           <Bot className="w-4 h-4 text-primary flex-shrink-0" />
-          <p className="text-xs text-primary/80">A IA gera 1 jogo por loteria às 19:31h BRT. Confirme aqui antes do sorteio.</p>
+          <p className="text-xs text-primary/80">O servidor envia no horário que você salvar abaixo, mesmo com o app fechado. Confirme seus jogos antes do sorteio.</p>
         </div>
       )}
 
@@ -388,7 +388,7 @@ export default function MinhaApostaPage() {
             <Select value={loteriaManual} onValueChange={v => setLoteriaManual(v as LoteriaNome)}>
               <SelectTrigger className="flex-1 h-9 bg-background border-border text-foreground text-xs"><SelectValue /></SelectTrigger>
               <SelectContent className="bg-card border-border">
-                {(Object.keys(CONFIG_LOTERIAS) as LoteriaNome[]).map(l => (
+                {loteriasDeHoje().map(l => (
                   <SelectItem key={l} value={l} className="text-foreground text-xs">{CONFIG_LOTERIAS[l].emoji} {CONFIG_LOTERIAS[l].nome}</SelectItem>
                 ))}
               </SelectContent>
@@ -400,6 +400,7 @@ export default function MinhaApostaPage() {
         </div>
       )}
 
+      <AgendaPrevisaoCard />
       <PrevisaoIAPanel loteria={loteriaManual as LoteriaSlug} qtdSugestoes={3} />
 
       <div className="grid grid-cols-2 gap-2">
@@ -445,7 +446,7 @@ export default function MinhaApostaPage() {
             <div className="text-center py-16">
               <Trophy className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
               <p className="text-muted-foreground text-sm">Nenhuma aposta ainda</p>
-              <p className="text-muted-foreground/60 text-xs mt-1">A IA gera às 19:31h BRT, ou use o modo Manual.</p>
+              <p className="text-muted-foreground/60 text-xs mt-1">Defina seu horário acima, ou use Gerar Manual para uma loteria do dia.</p>
             </div>
           )}
         </>

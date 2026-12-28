@@ -90,7 +90,7 @@ export const PrevisaoIAPanel: React.FC<Props> = ({ loteria, qtdSugestoes = 3 }) 
       <div className="grid grid-cols-3 gap-2">
         <div className="bg-primary/10 border border-primary/20 rounded-lg p-2 text-center">
           <div className="text-lg font-black text-primary">{intel.indicePrevisibilidade.toFixed(1)}%</div>
-          <div className="text-[10px] text-muted-foreground">Previsibilidade</div>
+          <div className="text-[10px] text-muted-foreground">Índice histórico</div>
         </div>
         <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-2 text-center">
           <div className="text-lg font-black text-emerald-400">{intel.confiabilidadeDados.toFixed(0)}%</div>
@@ -102,6 +102,7 @@ export const PrevisaoIAPanel: React.FC<Props> = ({ loteria, qtdSugestoes = 3 }) 
         </div>
       </div>
 
+      <p className="text-xs text-muted-foreground">Índices e sugestões exploratórias não são probabilidades de ganhar. O jogo fixo da conta é salvo pelo servidor e aparece em Minhas Apostas.</p>
       <div className="space-y-2">
         <div className="flex items-center gap-1.5 text-[11px] font-bold text-orange-400">
           <TrendingUp className="w-3.5 h-3.5" /> Quentes (momentum + score)

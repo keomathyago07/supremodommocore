@@ -69,7 +69,7 @@ const DashboardSidebar = () => {
     <motion.aside
       animate={{ width: mobile ? 260 : collapsed ? 72 : 260, x: mobile && !open ? -260 : 0 }}
       transition={{ duration: 0.3 }}
-      className="h-screen bg-sidebar border-r border-sidebar-border flex flex-col fixed md:sticky top-0 left-0 z-30 shrink-0"
+      className={`h-screen bg-sidebar border-r border-sidebar-border flex flex-col fixed md:sticky top-0 left-0 z-30 shrink-0 ${mobile && !open ? 'invisible pointer-events-none' : ''}`}
     >
       <div className="p-4 flex items-center gap-3 border-b border-sidebar-border">
         <Zap className="w-7 h-7 text-primary shrink-0" />

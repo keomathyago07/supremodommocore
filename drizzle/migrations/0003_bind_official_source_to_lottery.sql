@@ -1,0 +1,1 @@
+ALTER TABLE public.fontes_loterias ADD CONSTRAINT fonte_modalidade CHECK(loteria IN ('megasena','quina','lotofacil','lotomania','timemania','duplasena','diadesorte','supersete','maismilionaria') AND api_url='https://servicebus2.caixa.gov.br/portaldeloterias/api/'||loteria);

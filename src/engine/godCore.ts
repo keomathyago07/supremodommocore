@@ -1,3 +1,4 @@
+import { getRecordedResult } from '@/lib/recordedResults';
 // ================================================================
 // 👁️ OLHO DE DEUS — GOD EYE CORE v6.0
 // Monitor central que vê, controla e força TUDO no programa
@@ -39,7 +40,7 @@ export interface DadosAPI {
   mesSorte?: string;
   acumulou?: boolean;
   valorAcumulado?: number;
-  fonte: "apiloterias"|"caixa_oficial"|"heroku"|"guidi"|"sintetico";
+  fonte: "apiloterias"|"caixa_oficial"|"heroku"|"guidi"|"sintetico"|"banco";
 }
 
 export interface ModeloResultado {
@@ -106,54 +107,7 @@ export function gerarHistorico(
 
 // ── Multi-fonte fetch com 5 tentativas ──────────────────────────
 export async function fetchAPIMultiFonte(loteria: LoteriaNome): Promise<DadosAPI> {
-  const slug = loteria === "milionaria" ? "+milionaria" : loteria;
-  const apiKey = (() => { try { return localStorage.getItem("titan_api_key")||""; } catch { return ""; }})();
-
-  const fontes: Array<{ nome: DadosAPI["fonte"]; fn: ()=>Promise<Response> }> = [
-    ...(apiKey ? [{
-      nome: "apiloterias" as const,
-      fn: ()=>fetch(`https://apiloterias.com.br/app/resultado?token=${apiKey}&loteria=${slug}`,{headers:{Accept:"application/json"}})
-    }] : []),
-    { nome:"caixa_oficial", fn:()=>fetch(`https://servicebus2.caixa.gov.br/portaldeloterias/api/${slug}`,{headers:{Accept:"application/json"}}) },
-    { nome:"heroku",        fn:()=>fetch(`https://loteriascaixa-api.herokuapp.com/api/${slug}/latest`,{headers:{Accept:"application/json"}}) },
-    { nome:"guidi",         fn:()=>fetch(`https://api.guidi.dev.br/loteria/${slug}/ultimo`,{headers:{Accept:"application/json"}}) },
-  ];
-
-  for (const { nome, fn } of fontes) {
-    try {
-      const ctrl = new AbortController();
-      const t = setTimeout(()=>ctrl.abort(), 7000);
-      const res = await fn();
-      clearTimeout(t);
-      if (!res.ok) continue;
-      const j = await res.json();
-      const nums = (j.listaDezenas??j.dezenasSorteadasOrdemSorteio??j.dezenas??j.numeros??[])
-        .map(Number).filter((n:number)=>!isNaN(n));
-      if (!nums.length) continue;
-      const rawD = j.dataApuracao??j.data??j.dataSorteio??"";
-      let data = "";
-      if (/^\d{2}\/\d{2}\/\d{4}$/.test(rawD)) data = rawD;
-      else if (rawD) { try { data = new Date(rawD).toLocaleDateString("pt-BR"); } catch { data=rawD; } }
-      if (!data) data = new Date().toLocaleDateString("pt-BR");
-      return {
-        concurso: Number(j.numero??j.concurso??0),
-        data,
-        numeros: nums,
-        mesSorte: loteria==="diadesorte" ? (j.nomeMesSorte??j.mesSorte??j.mes_sorte??MESES_ANO[new Date().getMonth()]) : undefined,
-        acumulou: Boolean(j.acumulou??j.indicadorConcursoEspecial),
-        valorAcumulado: Number(j.valorEstimadoProximoConcurso??j.valorAcumulado??0),
-        fonte: nome,
-      };
-    } catch { continue; }
-  }
-
-  // Fallback sintético — programa NUNCA para
-  const cfg = LOTERIAS_CONFIG[loteria];
-  return {
-    concurso: 0,
-    data: new Date().toLocaleDateString("pt-BR"),
-    numeros: sortearUnicos(cfg.min, cfg.max, cfg.qtd),
-    mesSorte: loteria==="diadesorte" ? MESES_ANO[new Date().getMonth()] : undefined,
-    fonte: "sintetico",
-  };
+  const raw=await getRecordedResult(loteria);
+  if(!raw)throw new Error('Nenhum resultado persistido para esta loteria');
+  return {concurso:raw.numero,data:String(raw.dataApuracao??''),numeros:raw.listaDezenas.map(Number),mesSorte:raw.nomeMesSorte??raw.mesSorte,acumulou:!!raw.acumulado,valorAcumulado:Number(raw.valorEstimadoProximoConcurso??0),fonte:'banco'};
 }

@@ -15,6 +15,20 @@
       "when": 1798463191979,
       "tag": "0001_private_operations_realtime",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798463714057,
+      "tag": "0002_atomic_official_settlement",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798463915099,
+      "tag": "0003_bind_official_source_to_lottery",
+      "breakpoints": true
     }
   ]
 }

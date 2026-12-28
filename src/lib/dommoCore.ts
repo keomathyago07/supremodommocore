@@ -1,3 +1,4 @@
+import {getRecordedResult} from './recordedResults';
 // ============================================
 // DOMMO CORE — NÚCLEO COMPLETO v9 (SISTEMA DE ESPECIALISTAS)
 // 20 Engines de IA de Nível Mundial + 9 Especialistas por Loteria
@@ -175,32 +176,13 @@ export class AtlasIngest {
   private failureCount = 0;
 
   async fetchApiLoterias(lottery: string, token?: string): Promise<{ status: string; data: any; source: string }> {
-    try {
-      const url = token 
-        ? `${DOMMO_CONFIG.APILOTERIAS_URL}?loteria=${lottery}&token=${token}`
-        : `${DOMMO_CONFIG.APILOTERIAS_URL}?loteria=${lottery}`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(DOMMO_CONFIG.TIMEOUT) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      this.retryCount = 0;
-      this.failureCount = 0;
-      return { status: 'ok', data, source: 'apiloterias' };
-    } catch {
-      this.retryCount++;
-      this.failureCount++;
-      return { status: 'error', data: null, source: 'apiloterias' };
-    }
+    try { const data=await getRecordedResult(lottery);return {status:data?'ok':'error',data,source:'historico_persistido'}; }
+    catch {return {status:'error',data:null,source:'historico_persistido'};}
   }
 
   async fetchGuidi(lottery: string): Promise<{ status: string; data: any; source: string }> {
-    try {
-      const res = await fetch(`${DOMMO_CONFIG.GUIDI_API_URL}/${lottery}`, { signal: AbortSignal.timeout(DOMMO_CONFIG.TIMEOUT) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      return { status: 'ok', data, source: 'guidi' };
-    } catch {
-      return { status: 'error', data: null, source: 'guidi' };
-    }
+    // A coleta externa é do servidor; duas leituras do mesmo histórico não são consenso.
+    return {status:'error',data:null,source:'coleta_no_servidor'};
   }
 
   async resolve(lottery: string, token?: string): Promise<IngestResult> {

@@ -153,11 +153,8 @@ class TitanGuardian {
 
   private async probeApi(): Promise<boolean> {
     try {
-      const ctl = new AbortController();
-      const t = setTimeout(() => ctl.abort(), 3000);
-      const r = await fetch("https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena/", { signal: ctl.signal });
-      clearTimeout(t);
-      return r.ok;
+      const {data,error}=await supabase.from("ingest_jobs").select("last_status,paused").eq("job","atlas_ingest_diario").maybeSingle();
+      return !error && !!data && !data.paused && data.last_status === "ok";
     } catch { return false; }
   }
 

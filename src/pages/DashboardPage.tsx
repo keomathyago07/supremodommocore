@@ -4,7 +4,6 @@ import DashboardSidebar from '@/components/DashboardSidebar';
 import { AutoAnalysisProvider, useAutoAnalysis } from '@/hooks/useAutoAnalysis';
 import { OperationsSyncProvider } from '@/hooks/useOperationsSync';
 import { usePollingResultados } from '@/hooks/usePollingResultados';
-import { useAutoConferenciaV23 } from '@/pages/ConferidorV23Page';
 import { useGodCore } from '@/hooks/useGodCore';
 import { startIASListener } from '@/lib/iasSync';
 
