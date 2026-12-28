@@ -4,6 +4,10 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
+import { DAILY_CALENDAR, officialApi, normalizeDate } from "../_shared/daily-rules.ts";
+import { z } from "npm:zod@3";
+
 const JOB = "envio_previsoes";
 const MAX_USUARIOS = 20;
 
@@ -82,25 +86,40 @@ Deno.serve(async (req) => {
   const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
+  let input: {manual?:boolean;loteria?:string};
+  try { input = z.object({manual:z.boolean().optional(),loteria:z.enum(Object.keys(CFG) as [string,...string[]]).optional()}).strict().parse(await req.json().catch(()=>({}))); }
+  catch { return json({error:'Pedido inválido'},400); }
+  let userId: string | undefined;
+  if(input.manual) {
+    const token=req.headers.get('Authorization')?.replace(/^Bearer /,'');
+    if(!token)return json({error:'Unauthorized'},401);
+    const {data,error}=await db.auth.getUser(token);
+    if(error||!data.user)return json({error:'Unauthorized'},401);
+    userId=data.user.id;
+  } else {
+    const denied=authenticateCronRequest(req);
+    if(denied)return json({error:'Unauthorized'},denied.status);
+  }
   const { data: job } = await db.from("ingest_jobs").select("*").eq("job", JOB).maybeSingle();
-  if (job?.paused) return json({ skipped: true, reason: "paused" });
+  if (!input.manual && job?.paused) return json({ skipped: true, reason: "paused" });
   const now = new Date().toISOString();
-  const { data: lease } = await db.from("ingest_jobs")
+  const { data: lease } = input.manual ? {data:[{job:JOB}]} : await db.from("ingest_jobs")
     .update({ lease_until: new Date(Date.now() + 4 * 60_000).toISOString(), updated_at: now })
     .eq("job", JOB).lt("lease_until", now).select("job");
-  if (!lease?.length) return json({ skipped: true, reason: "already_running" });
+  if (!input.manual && !lease?.length) return json({ skipped: true, reason: "already_running" });
 
   const t = brt();
   const resumoGeral: Record<string, unknown> = {};
   try {
-    const { data: agendas } = await db.from("agenda_previsoes").select("*").eq("ativo", true).lte("horario", t.hm).limit(200);
+    const { data: agendas } = input.manual ? {data:[{user_id:userId,ultima_execucao:null}]} : await db.from("agenda_previsoes").select("*").eq("ativo", true).lte("horario", t.hm).limit(200);
     const pendentes = (agendas ?? []).filter((a: any) => {
       if (!a.ultima_execucao) return true;
       const last = new Date(new Date(a.ultima_execucao).toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
       return `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, "0")}-${String(last.getDate()).padStart(2, "0")}` !== t.ymd;
     }).slice(0, MAX_USUARIOS);
 
-    const hoje = Object.keys(CFG).filter(l => CFG[l].dias.includes(t.dow));
+    const hoje = Object.keys(CFG).filter(l => DAILY_CALENDAR[l].includes(t.dow) && (!input.loteria || l===input.loteria));
+    if(input.manual && input.loteria && !hoje.length) return json({error:'Esta loteria não sorteia hoje (BRT).'},400);
     const pesosCache = new Map<string, Map<number, number>>();
     const faixas = new Map<string, Faixa>();
     for (const l of hoje) {
@@ -119,7 +138,7 @@ Deno.serve(async (req) => {
     for (const ag of pendentes as any[]) {
       const enviadas: string[] = []; const ignoradas: string[] = []; const falhas: string[] = [];
       for (const l of hoje) {
-        const { data: ja } = await db.from("envio_previsoes_log").select("id").eq("user_id", ag.user_id).eq("data_envio", t.ymd).eq("loteria", l).maybeSingle();
+        const { data: ja } = await db.from("envio_previsoes_log").select("id").eq("user_id", ag.user_id).eq("data_envio", t.ymd).eq("loteria", l).eq("status","enviado").maybeSingle();
         if (ja) { ignoradas.push(l); continue; }
         const inicioDia = new Date(`${t.ymd}T03:00:00Z`).toISOString();
         const { data: jaPend } = await db.from("apostas_pendentes").select("id").eq("user_id", ag.user_id).eq("loteria", l).gte("horario_envio", inicioDia).limit(1);
@@ -128,25 +147,36 @@ Deno.serve(async (req) => {
         const numeros = l === "supersete"
           ? Array.from({ length: 7 }, () => Math.floor(Math.random() * 10))
           : melhorJogo(pesosCache.get(l) ?? new Map(), c, faixas.get(l));
-        const { data: conc } = await db.from("proximo_concurso").select("concurso_atual, data_proxima").eq("loteria", l).maybeSingle();
-        const { data: ins, error } = await db.from("apostas_pendentes").insert({
-          user_id: ag.user_id, loteria: l, numeros, dominancia: 0, precisao: 0, status: "pendente",
-          concurso: conc?.concurso_atual ?? null, data_sorteio_alvo: conc?.data_proxima ?? t.ymd,
-          criterios_atendidos: [{ nome: "Origem", valor: "envio_agendado_servidor" }, { nome: "Estratégia", valor: "histórico + equilíbrio (soma, pares/ímpares, sequências)" }],
-          tipo_jogo: l === "lotomania" ? "duplo" : "simples",
-          mes_da_sorte: l === "diadesorte" ? MESES[Math.floor(Math.random() * 12)] : null,
-          time_timemania: l === "timemania" ? TIMES[Math.floor(Math.random() * TIMES.length)] : null,
-          trevos_maismilionaria: l === "maismilionaria" ? amostrar(new Map(), 1, 6, 2) : null,
-          colunas_supersete: l === "supersete" ? numeros.map((n, i) => ({ coluna: i + 1, numero: n })) : null,
-        }).select("id").maybeSingle();
-        await db.from("envio_previsoes_log").insert({
-          user_id: ag.user_id, data_envio: t.ymd, loteria: l, aposta_id: ins?.id ?? null, numeros,
-          status: error ? "falha" : "enviado", detalhe: error?.message ?? null,
+        let { data: conc } = await db.from("proximo_concurso").select("concurso_atual, data_proxima").eq("loteria", l).maybeSingle();
+        if(!conc || conc.data_proxima!==t.ymd) {
+          try {
+            const {data:source}=await db.from('fontes_loterias').select('api_url').eq('user_id',ag.user_id).eq('loteria',l).maybeSingle();
+            const url=source?.api_url??`https://servicebus2.caixa.gov.br/portaldeloterias/api/${l}`;
+            if(!officialApi(url,l))throw new Error('Link oficial inválido');
+            const response=await fetch(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000),redirect:'error'});
+            if(!response.ok)throw new Error(`Fonte oficial: ${response.status}`);
+            const raw=await response.json();
+            const nextDate=normalizeDate(raw.dataProximoConcurso);
+            const next=Number(raw.numeroConcursoProximo??raw.proximoConcurso??Number(raw.numero)+1);
+            conc=nextDate===t.ymd && Number.isInteger(next)&&next>0 ? {concurso_atual:next,data_proxima:nextDate}:null;
+          }catch {conc=null;}
+        }
+        if(!conc || conc.data_proxima!==t.ymd) {falhas.push(l);continue;}
+        const {data:id,error}=await db.rpc('salvar_jogo_diario',{
+          p_user_id:ag.user_id,p_dia:t.ymd,p_loteria:l,p_jogo:{
+            numeros,concurso:conc.concurso_atual,tipo_jogo:l==='lotomania'?'duplo':'simples',
+            numeros_invertido:l==='lotomania'?Array.from({length:100},(_,i)=>i).filter(n=>!numeros.includes(n)):null,
+            mes_da_sorte:l==='diadesorte'?MESES[Math.floor(Math.random()*12)]:null,
+            time_timemania:l==='timemania'?TIMES[Math.floor(Math.random()*TIMES.length)]:null,
+            trevos:l==='maismilionaria'?amostrar(new Map(),1,6,2):null,
+            colunas_supersete:l==='supersete'?Object.fromEntries(numeros.map((n,i)=>[`col${i+1}`,n])):null,
+          }
         });
-        (error ? falhas : enviadas).push(l);
+        if(error||!id)console.error('Falha ao salvar jogo diário',l,error?.message);
+        (error||!id ? falhas : enviadas).push(l);
       }
       const resumo = `${enviadas.length} enviada(s)${ignoradas.length ? ` · ${ignoradas.length} já enviada(s)` : ""}${falhas.length ? ` · ${falhas.length} falha(s)` : ""}`;
-      await db.from("agenda_previsoes").update({ ultima_execucao: new Date().toISOString(), ultimo_resumo: resumo }).eq("user_id", ag.user_id);
+      if(!input.manual) await db.from("agenda_previsoes").update({ ...(falhas.length?{}:{ultima_execucao:new Date().toISOString()}), ultimo_resumo: resumo }).eq("user_id", ag.user_id);
       if (enviadas.length) {
         await db.from("notificacoes").insert({
           user_id: ag.user_id, tipo: "previsao_agendada", titulo: "🔮 Jogos do dia enviados",
@@ -156,14 +186,14 @@ Deno.serve(async (req) => {
       resumoGeral[ag.user_id] = { enviadas, ignoradas, falhas };
     }
 
-    await db.from("ingest_jobs").update({
+    if(!input.manual) await db.from("ingest_jobs").update({
       lease_until: new Date(Date.now() - 1000).toISOString(), last_run_at: new Date().toISOString(),
       last_status: "ok", last_summary: { usuarios: Object.keys(resumoGeral).length, hm: t.hm },
       runs_total: (job?.runs_total ?? 0) + 1, updated_at: new Date().toISOString(),
     }).eq("job", JOB);
-    return json({ ok: true, horario: t.hm, usuarios: Object.keys(resumoGeral).length });
+    return json({ ok: true, horario: t.hm, usuarios: Object.keys(resumoGeral).length, ...(userId ? resumoGeral[userId] as object : {}) });
   } catch (e) {
-    await db.from("ingest_jobs").update({
+    if(!input.manual) await db.from("ingest_jobs").update({
       lease_until: new Date(Date.now() - 1000).toISOString(), last_run_at: new Date().toISOString(),
       last_status: "error", last_summary: { erro: String((e as Error)?.message ?? e) },
     }).eq("job", JOB);

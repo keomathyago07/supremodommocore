@@ -8,6 +8,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { DAILY_CALENDAR } from '../../supabase/functions/_shared/daily-rules';
 import { amostrarPonderado, getIntel, getPesosHistoricos, type LoteriaSlug } from '@/lib/historicalIntel';
 
 export const TIMES_TIMEMANIA = [
@@ -65,7 +66,7 @@ export const CONFIG_LOTERIAS = {
   },
   duplasena: {
     nome: 'Dupla Sena', slug: 'duplasena', qtd: 6, min: 1, max: 50,
-    custo: 2.50, emoji: '🔴', cor: '#cc3333', dias: [2,4,6],
+    custo: 2.50, emoji: '🔴', cor: '#cc3333', dias: [1,3,5],
     tipo: 'duplo_sorteio' as const,
     faixas: { 6:'Sena', 5:'Quina', 4:'Quadra', 3:'Terno' } as Record<number, string>,
     minAcertos: 3,
@@ -74,7 +75,7 @@ export const CONFIG_LOTERIAS = {
   },
   supersete: {
     nome: 'Super Sete', slug: 'supersete', qtd: 7, min: 0, max: 9,
-    custo: 2.50, emoji: '🟡', cor: '#f7941d', dias: [3,6],
+    custo: 2.50, emoji: '🟡', cor: '#f7941d', dias: [1,3,5],
     tipo: 'colunas' as const,
     faixas: { 7:'7 colunas', 6:'6 colunas', 5:'5 colunas', 4:'4 colunas', 3:'3 colunas' } as Record<number, string>,
     minAcertos: 3,
@@ -92,7 +93,7 @@ export const CONFIG_LOTERIAS = {
   },
   diadesorte: {
     nome: 'Dia de Sorte', slug: 'diadesorte', qtd: 7, min: 1, max: 31,
-    custo: 2.50, emoji: '🍀', cor: '#00cc66', dias: [2,4,6],
+    custo: 2.50, emoji: '🍀', cor: '#00cc66', dias: [1,2,3,4,5,6],
     tipo: 'mes' as const,
     faixas: { 7:'7 pontos', 6:'6 pontos', 5:'5 pontos', 4:'4 pontos' } as Record<number, string>,
     minAcertos: 4,
@@ -340,26 +341,23 @@ export function useGerarJogo() {
 
   const gerarJogo = useCallback(async (loteria: LoteriaNome): Promise<boolean> => {
     const cfg = CONFIG_LOTERIAS[loteria];
-    const jogo = await gerarJogoIAHistorico(loteria);
-    const id = await salvarAposta(jogo);
-    if (!id) return false;
+    setGerando(loteria);
+    try {
+      const { data,error } = await supabase.functions.invoke('envio-previsoes',{body:{manual:true,loteria}});
+      if(error) throw new Error(await error.context?.text?.() || error.message);
+      if(data?.error) throw new Error(data.error);
+      window.dispatchEvent(new Event('operations-changed'));
+      window.dispatchEvent(new Event('aposta-gerada'));
+      toast({title:`${cfg.nome}: jogo do dia salvo`,description:'O mesmo jogo estará disponível em todos os aparelhos. Não é uma aposta paga.'});
+      return true;
+    } catch(e) {toast({title:'Não foi possível gerar',description:String((e as Error).message),variant:'destructive'});return false;}
+    finally {setGerando(null);}
 
-    let desc = jogo.numeros.slice(0, 10).join(', ');
-    if (jogo.numeros.length > 10) desc += '...';
-    if (jogo.numerosInvertido) desc += ` | +50 invertidos`;
-    if (jogo.mesDaSorte) desc += ` | Mês: ${jogo.mesDaSorte}`;
-    if (jogo.timeTimemania) desc += ` | Time: ${jogo.timeTimemania}`;
-    if (jogo.trevos) desc += ` | Trevos: ${jogo.trevos.join('-')}`;
-    if (jogo.colunasSuperSete) {
-      desc = Object.entries(jogo.colunasSuperSete).map(([c, n]) => `C${c.replace('col','')}: ${n}`).join(' ');
-    }
-
-    toast({ title: `✅ ${cfg.nome} gerado!`, description: desc });
-    return true;
   }, [salvarAposta, toast]);
 
   const gerarTodas = useCallback(async () => {
-    const lista = Object.keys(CONFIG_LOTERIAS) as LoteriaNome[];
+    const dow = new Date(new Date().toLocaleString('en-US',{timeZone:'America/Sao_Paulo'})).getDay();
+    const lista = (Object.keys(CONFIG_LOTERIAS) as LoteriaNome[]).filter(l=>DAILY_CALENDAR[l].includes(dow));
     let ok = 0;
     for (const l of lista) {
       if (await gerarJogo(l)) ok++;

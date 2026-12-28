@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import DashboardSidebar from '@/components/DashboardSidebar';
 import { AutoAnalysisProvider, useAutoAnalysis } from '@/hooks/useAutoAnalysis';
-import { useAgendadorIA } from '@/hooks/useGerarJogo';
+import { OperationsSyncProvider } from '@/hooks/useOperationsSync';
 import { usePollingResultados } from '@/hooks/usePollingResultados';
 import { useAutoConferenciaV23 } from '@/pages/ConferidorV23Page';
 import { useGodCore } from '@/hooks/useGodCore';
@@ -11,9 +11,7 @@ import { startIASListener } from '@/lib/iasSync';
 const DashboardLayout = () => {
   const auto = useAutoAnalysis();
   const navigate = useNavigate();
-  useAgendadorIA('19:30');
   usePollingResultados();
-  useAutoConferenciaV23();
   // 👁️ IASV60+ GOD CORE — Olho de Deus ativo 24/7 (anti-trava real)
   useGodCore(true, 5000);
   // 🔗 IAS SYNC — aplica nível IAS (Máxima/Infinita) nas engines + gate_config em tempo real
@@ -32,7 +30,7 @@ const DashboardLayout = () => {
   return (
     <div className="flex min-h-screen bg-background">
       <DashboardSidebar />
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 min-w-0 overflow-y-auto pt-14 md:pt-0">
         <Outlet />
       </main>
     </div>
@@ -41,9 +39,9 @@ const DashboardLayout = () => {
 
 const DashboardPage = () => {
   return (
-    <AutoAnalysisProvider>
+    <AutoAnalysisProvider><OperationsSyncProvider>
       <DashboardLayout />
-    </AutoAnalysisProvider>
+    </OperationsSyncProvider></AutoAnalysisProvider>
   );
 };
 

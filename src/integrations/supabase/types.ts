@@ -594,6 +594,46 @@ export type Database = {
         }
         Relationships: []
       }
+      execucoes_operacionais: {
+        Row: {
+          conferidas: number
+          created_at: string
+          detalhe: string | null
+          duracao_ms: number
+          id: string
+          modulo: string
+          origem: string
+          pendentes: number
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conferidas?: number
+          created_at?: string
+          detalhe?: string | null
+          duracao_ms?: number
+          id?: string
+          modulo: string
+          origem: string
+          pendentes?: number
+          status: string
+          user_id: string
+        }
+        Update: {
+          conferidas?: number
+          created_at?: string
+          detalhe?: string | null
+          duracao_ms?: number
+          id?: string
+          modulo?: string
+          origem?: string
+          pendentes?: number
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       financeiro_premiacoes: {
         Row: {
           acertos: number
@@ -656,6 +696,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      fontes_loterias: {
+        Row: {
+          api_url: string
+          loteria: string
+          pagina_url: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          api_url: string
+          loteria: string
+          pagina_url: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          api_url?: string
+          loteria?: string
+          pagina_url?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       gate_config: {
         Row: {
@@ -1575,6 +1640,37 @@ export type Database = {
       limpar_dedupe_expirado: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      resumo_desempenho_loterias: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          conferidas: number
+          loteria: string
+          media_acertos: number
+          pendentes: number
+          percentual_acertos: number
+          premiadas: number
+          premios: number
+          total: number
+        }[]
+      }
+      resumo_execucoes_noturnas: {
+        Args: { p_dia: string }
+        Returns: {
+          conferidas: number
+          duracao_ms: number
+          execucoes: number
+          falhas: number
+        }[]
+      }
+      salvar_jogo_diario: {
+        Args: {
+          p_dia: string
+          p_jogo: Json
+          p_loteria: string
+          p_user_id: string
+        }
+        Returns: string
       }
       tem_sorteio_hoje: { Args: { p_loteria: string }; Returns: boolean }
     }

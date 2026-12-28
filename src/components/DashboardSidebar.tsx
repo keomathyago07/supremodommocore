@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Menu, X } from 'lucide-react';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -57,12 +59,17 @@ const DashboardSidebar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
+  const mobile = useIsMobile();
+  const [open,setOpen] = useState(false);
 
   return (
+    <>
+    <button aria-label={open ? "Fechar menu" : "Abrir menu"} onClick={()=>setOpen(!open)} className="md:hidden fixed top-3 left-3 z-50 bg-card border border-border rounded-lg p-2">{open ? <X /> : <Menu />}</button>
+    {mobile && open && <button aria-label="Fechar navegação" className="fixed inset-0 bg-background/80 z-20" onClick={()=>setOpen(false)} />}
     <motion.aside
-      animate={{ width: collapsed ? 72 : 260 }}
+      animate={{ width: mobile ? 260 : collapsed ? 72 : 260, x: mobile && !open ? -260 : 0 }}
       transition={{ duration: 0.3 }}
-      className="h-screen bg-sidebar border-r border-sidebar-border flex flex-col sticky top-0 z-30"
+      className="h-screen bg-sidebar border-r border-sidebar-border flex flex-col fixed md:sticky top-0 left-0 z-30 shrink-0"
     >
       <div className="p-4 flex items-center gap-3 border-b border-sidebar-border">
         <Zap className="w-7 h-7 text-primary shrink-0" />
@@ -81,7 +88,7 @@ const DashboardSidebar = () => {
           return (
             <button
               key={item.id}
-              onClick={() => navigate(item.path)}
+              onClick={() => { navigate(item.path);setOpen(false); }}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all text-sm font-medium
                 ${isActive
                   ? 'bg-primary/10 text-primary glow-primary'
@@ -125,6 +132,7 @@ const DashboardSidebar = () => {
         </button>
       </div>
     </motion.aside>
+    </>
   );
 };
 
