@@ -5,7 +5,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 import { authenticateCronRequest } from "../_shared/cron-auth.ts";
-import { DAILY_CALENDAR, officialApi, normalizeDate } from "../_shared/daily-rules.ts";
+import { DAILY_CALENDAR, officialApi, nextDraw } from "../_shared/daily-rules.ts";
 import { z } from "npm:zod@3";
 
 const JOB = "envio_previsoes";
@@ -135,8 +135,43 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Próximo concurso: registro salvo → último resultado coletado → fonte ao vivo.
+    // Só vale uma data de hoje em diante; data vencida significa coleta atrasada.
+    type Prox = { concurso_atual: number; data_proxima: string };
+    const proxCache = new Map<string, Prox | null>();
+    const lerFonte = async (url: string) => {
+      const r = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8000), redirect: "error" });
+      if (!r.ok) throw new Error(`Fonte: ${r.status}`);
+      return nextDraw(await r.json());
+    };
+    const proximo = async (l: string, uid: string): Promise<Prox | null> => {
+      if (proxCache.has(l)) return proxCache.get(l)!;
+      let achado: Prox | null = null;
+      const { data: salvo } = await db.from("proximo_concurso").select("concurso_atual, data_proxima").eq("loteria", l).maybeSingle();
+      if (salvo?.data_proxima && salvo.data_proxima >= t.ymd) achado = salvo as Prox;
+      else {
+        const { data: ult } = await db.from("resultados_sorteios").select("raw_response").eq("loteria", l).order("concurso", { ascending: false }).limit(1).maybeSingle();
+        let n = nextDraw(ult?.raw_response);
+        if (!n || n.data < t.ymd) {
+          const { data: source } = await db.from("fontes_loterias").select("api_url").eq("user_id", uid).eq("loteria", l).maybeSingle();
+          const oficial = source?.api_url ?? `https://servicebus2.caixa.gov.br/portaldeloterias/api/${l}`;
+          for (const url of [officialApi(oficial, l) ? oficial : "", `https://loteriascaixa-api.herokuapp.com/api/${l}/latest`]) {
+            if (!url) continue;
+            try { const v = await lerFonte(url); if (v && v.data >= t.ymd) { n = v; break; } }
+            catch (e) { console.warn("Próximo concurso indisponível", l, (e as Error).message); }
+          }
+        }
+        if (n && n.data >= t.ymd) {
+          achado = { concurso_atual: n.concurso, data_proxima: n.data };
+          await db.from("proximo_concurso").upsert({ loteria: l, ...achado, atualizado_em: new Date().toISOString() }, { onConflict: "loteria" });
+        }
+      }
+      proxCache.set(l, achado);
+      return achado;
+    };
+
     for (const ag of pendentes as any[]) {
-      const enviadas: string[] = []; const ignoradas: string[] = []; const falhas: string[] = [];
+      const enviadas: string[] = []; const ignoradas: string[] = []; const falhas: string[] = []; const semSorteio: Record<string, string> = {};
       for (const l of hoje) {
         const { data: ja } = await db.from("envio_previsoes_log").select("id").eq("user_id", ag.user_id).eq("data_envio", t.ymd).eq("loteria", l).eq("status","enviado").maybeSingle();
         if (ja) { ignoradas.push(l); continue; }
@@ -147,21 +182,9 @@ Deno.serve(async (req) => {
         const numeros = l === "supersete"
           ? Array.from({ length: 7 }, () => Math.floor(Math.random() * 10))
           : melhorJogo(pesosCache.get(l) ?? new Map(), c, faixas.get(l));
-        let { data: conc } = await db.from("proximo_concurso").select("concurso_atual, data_proxima").eq("loteria", l).maybeSingle();
-        if(!conc || conc.data_proxima!==t.ymd) {
-          try {
-            const {data:source}=await db.from('fontes_loterias').select('api_url').eq('user_id',ag.user_id).eq('loteria',l).maybeSingle();
-            const url=source?.api_url??`https://servicebus2.caixa.gov.br/portaldeloterias/api/${l}`;
-            if(!officialApi(url,l))throw new Error('Link oficial inválido');
-            const response=await fetch(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000),redirect:'error'});
-            if(!response.ok)throw new Error(`Fonte oficial: ${response.status}`);
-            const raw=await response.json();
-            const nextDate=normalizeDate(raw.dataProximoConcurso);
-            const next=Number(raw.numeroConcursoProximo??raw.proximoConcurso??Number(raw.numero)+1);
-            conc=nextDate===t.ymd && Number.isInteger(next)&&next>0 ? {concurso_atual:next,data_proxima:nextDate}:null;
-          }catch {conc=null;}
-        }
-        if(!conc || conc.data_proxima!==t.ymd) {falhas.push(l);continue;}
+        const conc = await proximo(l, ag.user_id);
+        if(!conc) {falhas.push(l);continue;}
+        if(conc.data_proxima!==t.ymd) {semSorteio[l]=conc.data_proxima;continue;}
         const {data:id,error}=await db.rpc('salvar_jogo_diario',{
           p_user_id:ag.user_id,p_dia:t.ymd,p_loteria:l,p_jogo:{
             numeros,concurso:conc.concurso_atual,tipo_jogo:l==='lotomania'?'duplo':'simples',
@@ -175,7 +198,7 @@ Deno.serve(async (req) => {
         if(error||!id)console.error('Falha ao salvar jogo diário',l,error?.message);
         (error||!id ? falhas : enviadas).push(l);
       }
-      const resumo = `${enviadas.length} enviada(s)${ignoradas.length ? ` · ${ignoradas.length} já enviada(s)` : ""}${falhas.length ? ` · ${falhas.length} falha(s)` : ""}`;
+      const resumo = `${enviadas.length} enviada(s)${ignoradas.length ? ` · ${ignoradas.length} já enviada(s)` : ""}${Object.keys(semSorteio).length ? ` · ${Object.keys(semSorteio).length} sem sorteio hoje` : ""}${falhas.length ? ` · ${falhas.length} sem concurso confirmado` : ""}`;
       if(!input.manual) await db.from("agenda_previsoes").update({ ...(falhas.length?{}:{ultima_execucao:new Date().toISOString()}), ultimo_resumo: resumo }).eq("user_id", ag.user_id);
       if (enviadas.length) {
         await db.from("notificacoes").insert({
@@ -183,7 +206,7 @@ Deno.serve(async (req) => {
           corpo: `${enviadas.join(", ")} — disponíveis em Minhas Apostas.`, prioridade: "alta", emoji: "🔮", lido: false,
         });
       }
-      resumoGeral[ag.user_id] = { enviadas, ignoradas, falhas };
+      resumoGeral[ag.user_id] = { enviadas, ignoradas, falhas, semSorteio };
     }
 
     if(!input.manual) await db.from("ingest_jobs").update({

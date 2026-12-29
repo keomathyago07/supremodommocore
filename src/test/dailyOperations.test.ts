@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {DAILY_CALENDAR,brtParts,officialApi,matchesDraw,prizeNumber} from '../../supabase/functions/_shared/daily-rules';
+import {DAILY_CALENDAR,brtParts,officialApi,matchesDraw,prizeNumber,nextDraw} from '../../supabase/functions/_shared/daily-rules';
 import {settleOfficial} from '../../supabase/functions/_shared/settlement';
 const bet=(loteria:string,numeros:number[],extra:Record<string,unknown>={})=>({loteria,numeros,concurso:100,data_sorteio_alvo:'2026-12-28',...extra});
 const raw=(dezenas:number[],tiers:unknown[],extra:Record<string,unknown>={})=>({numero:100,dataApuracao:'28/12/2026',listaDezenas:dezenas,listaRateioPremio:tiers,...extra});
@@ -24,4 +24,9 @@ describe('Premiação oficial nas nove modalidades',()=>{
  it('+Milionária não premia trevos incompatíveis',()=>{const r=settleOfficial(bet('maismilionaria',[1,2,3,4,5,6],{trevos_maismilionaria:[1,2]}),raw([1,2,3,4,5,6],[tier('6 acertos + 2 trevos',1000),tier('6 acertos + 1 ou nenhum trevo',50)],{listaTrevos:[3,4]}));expect(r.amount).toBe(50);expect(r.clovers).toBe(0);});
  it('Dupla Sena usa o rateio independente de cada sorteio',()=>{const r=settleOfficial(bet('duplasena',[1,2,3,4,5,6]),raw([1,2,3,4,5,6],[tier('6 acertos',100,1),tier('3 acertos',10,8)],{listaDezenasSegundoSorteio:[1,2,3,40,41,42]}));expect(r.hits1).toBe(6);expect(r.hits2).toBe(3);expect(r.amount).toBe(110);});
  it('Não chama um acerto sem faixa de prêmio',()=>expect(settleOfficial(bet('quina',[1,20,30,40,50]),raw([1,2,3,4,5],[tier('2 acertos',10)])).premiada).toBe(false));
+});
+describe('Próximo sorteio a partir do último resultado',()=>{
+ it('Lê a data e o número do espelho',()=>expect(nextDraw({concurso:7197,dataProximoConcurso:'29/12/2026',proximoConcurso:7198})).toEqual({concurso:7198,data:'2026-12-29'}));
+ it('Lê o formato da CAIXA',()=>expect(nextDraw({numero:3099,dataProximoConcurso:'01/01/2027',numeroConcursoProximo:3100})).toEqual({concurso:3100,data:'2027-01-01'}));
+ it('Sem data do próximo sorteio não confirma concurso',()=>{expect(nextDraw({concurso:7197})).toBeNull();expect(nextDraw(null)).toBeNull();});
 });

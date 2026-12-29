@@ -23,3 +23,11 @@ export function prizeNumber(value: unknown): number | null {
   const s=String(value).replace(/R\$|\s/g,''); const n=Number(s.includes(',')?s.replace(/\./g,'').replace(',','.'):s);
   return Number.isFinite(n)&&n>=0?n:null;
 }
+// Próximo sorteio informado junto do último resultado coletado (CAIXA ou espelho).
+export function nextDraw(raw: unknown): {concurso: number; data: string} | null {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const data = normalizeDate(r.dataProximoConcurso);
+  const last = Number(r.numero ?? r.concurso);
+  const n = Number(r.numeroConcursoProximo ?? r.proximoConcurso ?? (Number.isInteger(last) ? last + 1 : NaN));
+  return data && Number.isInteger(n) && n > 0 ? {concurso: n, data} : null;
+}

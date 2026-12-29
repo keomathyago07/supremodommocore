@@ -7,5 +7,5 @@ export async function executarEnvioProgramado() {
   const {data,error}=await supabase.functions.invoke('envio-previsoes',{body:{manual:true}});
   if(error)throw new Error(await error.context?.text?.()||error.message);
   if(data.error)throw new Error(data.error);
-  return {...data,resumo:`${data.enviadas?.length??0} enviada(s) · ${data.ignoradas?.length??0} já salva(s) · ${data.falhas?.length??0} sem próximo concurso oficial confirmado.`};
+  return {...data,resumo:`${data.enviadas?.length??0} enviada(s) · ${data.ignoradas?.length??0} já salva(s) · ${Object.keys(data.semSorteio??{}).length} sem sorteio hoje · ${data.falhas?.length??0} sem concurso confirmado.`};
 }

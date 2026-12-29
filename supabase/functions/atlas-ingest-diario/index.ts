@@ -14,6 +14,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 import {authenticateCronRequest} from "../_shared/cron-auth.ts";
+import {nextDraw} from "../_shared/daily-rules.ts";
 
 const JOB = "atlas_ingest_diario";
 const LEASE_MS = 4 * 60 * 1000;      // lease de 4 minutos
@@ -168,9 +169,11 @@ Deno.serve(async (req) => {
       if (upErr) { falhas++; resumo[loteria] = `erro_db: ${upErr.message}`; continue; }
       inseridos++;
 
+      const prox = nextDraw(ultimo.raw);
       await db.from("proximo_concurso").upsert({
         loteria,
-        concurso_atual: ultimo.concurso + 1,
+        concurso_atual: prox?.concurso ?? ultimo.concurso + 1,
+        ...(prox ? { data_proxima: prox.data } : {}),
         atualizado_em: new Date().toISOString(),
       }, { onConflict: "loteria" });
 

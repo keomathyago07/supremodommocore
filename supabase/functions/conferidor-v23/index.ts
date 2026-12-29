@@ -23,6 +23,7 @@ Deno.serve(async req=>{
     for(const bet of bets){const c=counts.get(bet.user_id)!;
       try{
         if(!bet.data_sorteio_alvo||bet.data_sorteio_alvo>now.day||(bet.data_sorteio_alvo===now.day&&now.time<'21:30'))throw new Error('Aguardando a data e o horário do sorteio');
+        if(!Number.isInteger(bet.concurso)||bet.concurso<=0)throw new Error('Aposta sem número de concurso');
         const key=`${bet.user_id}:${bet.loteria}:${bet.concurso}`;
         if(!cache.has(key)){
           const {data:stored,error}=await db.from('resultados_sorteios').select('concurso,data_apuracao,raw_response').eq('loteria',bet.loteria).eq('concurso',bet.concurso).maybeSingle();if(error)throw error;

@@ -5,6 +5,8 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+const BG_OFF_KEY = 'dommo_segundo_plano_desligado';
+
 export type Platform = 'desktop-chrome' | 'desktop-edge' | 'desktop-firefox' | 'desktop-safari' | 'ios' | 'android-chrome' | 'android-firefox' | 'unknown';
 
 export interface PWAInstallState {
@@ -185,7 +187,9 @@ export function usePWAInstall(): PWAInstallState & PWAInstallActions {
     try {
       wakeLockRef.current = await (navigator as any).wakeLock.request('screen');
       setWakeLockActive(true);
+      localStorage.removeItem(BG_OFF_KEY);
       wakeLockRef.current.addEventListener('release', () => {
+        wakeLockRef.current = null;
         setWakeLockActive(false);
       });
     } catch (err) {
@@ -194,12 +198,25 @@ export function usePWAInstall(): PWAInstallState & PWAInstallActions {
   }, []);
 
   const releaseWakeLock = useCallback(async () => {
+    localStorage.setItem(BG_OFF_KEY, '1');
     if (wakeLockRef.current) {
       await wakeLockRef.current.release();
       wakeLockRef.current = null;
       setWakeLockActive(false);
     }
   }, []);
+
+  // Segundo plano sempre ativo: liga sozinho e religa quando a tela volta,
+  // porque o navegador solta o bloqueio ao ocultar a aba. Só o usuário desliga.
+  useEffect(() => {
+    const ligar = () => {
+      if (document.visibilityState === 'visible' && !wakeLockRef.current && localStorage.getItem(BG_OFF_KEY) !== '1') void requestWakeLock();
+    };
+    ligar();
+    document.addEventListener('visibilitychange', ligar);
+    window.addEventListener('focus', ligar);
+    return () => { document.removeEventListener('visibilitychange', ligar); window.removeEventListener('focus', ligar); };
+  }, [requestWakeLock]);
 
   const registerBackgroundSync = useCallback(async (tag: string) => {
     if (!backgroundSyncSupported) return;

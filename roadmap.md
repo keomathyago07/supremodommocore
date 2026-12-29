@@ -1,7 +1,7 @@
 # Pendências que dependem de dados ou autorização
 - Notificações no celular com app fechado: conexão de push não concluída pelo usuário; precisa também da permissão em cada aparelho. Avisos no app permanecem disponíveis.
 - Conferir as 389 apostas reais: todas têm data incompatível com o concurso armazenado. Aguardar correção baseada nos bilhetes/dados reais; não atribuir prêmios a outro sorteio.
-- Confirmar entrega diária real: servidor autenticado e tarefas ativas; teste manual encontrou próximo concurso oficial indisponível. Aguardar fonte oficial válida e horário salvo/ativo da conta.
+- Confirmar a entrega no horário salvo: a geração manual foi validada (próximo concurso lido do último resultado coletado); falta observar o primeiro envio automático no horário da conta.
 - Custo total faturado da Lovable Cloud: não disponível ao app; painel mostra execuções medidas e estimativa apenas das chamadas, não uma fatura.
 
 # Validação concluída
