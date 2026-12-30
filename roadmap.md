@@ -10,3 +10,5 @@
 - Coleta, envio e conferência implantados com tarefas autenticadas; chaves inválidas rejeitadas.
 - Conferência isolada gravada uma vez, sem duplicação de avisos/prêmios; resultado exibido em Minhas Apostas.
 - 74 testes passaram; última checagem automática sem erros.
+
+- Conferência dos prêmios: a CAIXA recusa o servidor (403); aguardando o usuário decidir se a fonte alternativa pode ser usada.

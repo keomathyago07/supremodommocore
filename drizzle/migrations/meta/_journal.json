@@ -29,6 +29,13 @@
       "when": 1798463915099,
       "tag": "0003_bind_official_source_to_lottery",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798633250750,
+      "tag": "0004_confirm_keeps_contest",
+      "breakpoints": true
     }
   ]
 }

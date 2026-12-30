@@ -190,61 +190,20 @@ export function useIAGerador() {
       const cfg = LOTERIAS_CONFIG[loteria];
       if (!cfg) throw new Error(`Loteria não configurada: ${loteria}`);
 
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Usuário não autenticado");
-
-      const { data: hist } = await supabase
-        .from("resultados_sorteios" as any)
-        .select("dezenas")
-        .eq("loteria", loteria)
-        .order("concurso", { ascending: false })
-        .limit(100);
-
-      const historico: number[][] = (hist ?? []).map((r: any) =>
-        (r.dezenas as number[]).map(Number)
-      );
-
-      let melhor: number[] | null = null;
-      let melhorDom = -Infinity;
-      let melhorPrec = 0;
-
-      for (let c = 0; c < 3; c++) {
-        const jogo = gerarJogo(cfg, historico);
-        if (!jogo) continue;
-        const dom = calcularDominancia(jogo, cfg);
-        const prec = calcularPrecisao(jogo, historico);
-        if (dom > melhorDom) {
-          melhor = jogo;
-          melhorDom = dom;
-          melhorPrec = prec;
-        }
-      }
-
-      if (!melhor) throw new Error("IA não conseguiu gerar jogo válido.");
-
-      const { error } = await supabase.from("apostas_pendentes" as any).insert({
-        user_id: user.id,
-        loteria,
-        numeros: melhor,
-        dominancia: parseFloat(melhorDom.toFixed(2)),
-        precisao: parseFloat(melhorPrec.toFixed(2)),
-        status: "pendente",
-        criterios_atendidos: [
-          { nome: "Qtd. números", valor: String(melhor.length), ok: melhor.length === cfg.qtd },
-          { nome: "Soma", valor: String(melhor.reduce((s, n) => s + n, 0)), ok: true },
-          { nome: "Dominância", valor: melhorDom.toFixed(1) + "%", ok: melhorDom >= cfg.minDominancia },
-          { nome: "Precisão", valor: melhorPrec.toFixed(1) + "%", ok: melhorPrec >= cfg.minPrecisao },
-          { nome: "Pares/Ímpares", valor: `${melhor.filter(n => n % 2 === 0).length}/${melhor.filter(n => n % 2 !== 0).length}`, ok: true },
-          { nome: "Consecutivos", valor: String(contarConsecutivos(melhor)), ok: contarConsecutivos(melhor) <= cfg.maxConsecutivos },
-        ],
-      });
-      if (error) throw error;
-
-      return { numeros: melhor, dominancia: melhorDom, precisao: melhorPrec, loteria };
+      // Mesmo caminho do servidor usado no envio programado: um jogo fixo por
+      // loteria e por dia, já com o concurso e a data do sorteio.
+      const { data, error } = await supabase.functions.invoke("envio-previsoes", { body: { manual: true, loteria: cfg.slug } });
+      if (error) throw new Error((await (error as any).context?.text?.()) || error.message);
+      if (data?.error) throw new Error(data.error);
+      const prox = data?.semSorteio?.[cfg.slug] as string | undefined;
+      if (prox) throw new Error(`${cfg.nome} não tem sorteio hoje. Próximo sorteio: ${prox.split("-").reverse().join("/")}.`);
+      if (data?.falhas?.includes(cfg.slug)) throw new Error("O próximo concurso ainda não foi confirmado pela fonte de resultados.");
+      window.dispatchEvent(new Event("operations-changed"));
+      return { loteria: cfg.nome, jaExistia: Boolean(data?.ignoradas?.includes(cfg.slug)) };
     },
-    onSuccess: ({ numeros, dominancia, precisao, loteria }) => {
-      toast.success(`✅ Jogo gerado — ${loteria}`, {
-        description: `${numeros.join(", ")} | Dom: ${dominancia.toFixed(1)}% · Prec: ${precisao.toFixed(1)}%`,
+    onSuccess: ({ loteria, jaExistia }) => {
+      toast.success(jaExistia ? `${loteria}: o jogo de hoje já estava salvo` : `✅ Jogo do dia salvo — ${loteria}`, {
+        description: "O mesmo jogo aparece em todos os aparelhos, em Minhas Apostas.",
       });
       qc.invalidateQueries({ queryKey: ["apostas-pendentes"] });
     },
