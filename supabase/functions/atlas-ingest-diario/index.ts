@@ -1,3 +1,4 @@
+import {isPrivateAccount} from '../_shared/private-access.ts';
 // ================================================================
 // ATLAS INGEST DIÁRIO — IAS Ultra
 // Armazena no banco TODOS os sorteios do dia (9 loterias) e faz
@@ -130,6 +131,7 @@ Deno.serve(async (req) => {
     const token=req.headers.get('Authorization')?.replace(/^Bearer /,'');
     if(!token)return json({error:'Unauthorized'},401);
     const {data,error}=await db.auth.getUser(token);if(error||!data.user)return json({error:'Unauthorized'},401);
+    if(!isPrivateAccount(data.user.email,Deno.env.get('PRIVATE_EMAIL')))return json({error:'Acesso exclusivo do administrador'},403);
   }
 
   // 1) Guard de pausa

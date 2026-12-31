@@ -7,66 +7,67 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { ThemeProvider } from "@/components/ThemeSystem";
 import LoginPage from "./pages/LoginPage";
-import DashboardPage from "./pages/DashboardPage";
-import DashboardHome from "./pages/DashboardHome";
-import NeuralEvolutionPage from "./pages/NeuralEvolutionPage";
-import AILiveDashboardPage from "./pages/AILiveDashboardPage";
-import AnalysisPage from "./pages/AnalysisPage";
-import BetsPage from "./pages/BetsPage";
-import GateHistoryPage from "./pages/GateHistoryPage";
-import ResultsPage from "./pages/ResultsPage";
-import AISpecialistsPage from "./pages/AISpecialistsPage";
-import AIAdvancedConfigPage from "./pages/AIAdvancedConfigPage";
-import GateConfigPage from "./pages/GateConfigPage";
-import ApiConfigPage from "./pages/ApiConfigPage";
-import SettingsPage from "./pages/SettingsPage";
-import AIChatPage from "./pages/AIChatPage";
-import FinancialPage from "./pages/FinancialPage";
-import AnalyticalEnginePage from "./pages/AnalyticalEnginePage";
-import MotorAnaliticoPage from "./pages/MotorAnaliticoPage";
-import InstallPage from "./pages/InstallPage";
-import PredictionsPage from "./pages/PredictionsPage";
-import EstrategiasPage from "./pages/EstrategiasPage";
-import AssistenteApostasPage from "@/pages/AssistenteApostasPage";
-import NucleoPage from "@/pages/NucleoPage";
-import NotFound from "./pages/NotFound";
+const DashboardPage = React.lazy(() => import("./pages/DashboardPage"));
+const DashboardHome = React.lazy(() => import("./pages/DashboardHome"));
+const NeuralEvolutionPage = React.lazy(() => import("./pages/NeuralEvolutionPage"));
+const AILiveDashboardPage = React.lazy(() => import("./pages/AILiveDashboardPage"));
+const AnalysisPage = React.lazy(() => import("./pages/AnalysisPage"));
+const BetsPage = React.lazy(() => import("./pages/BetsPage"));
+const GateHistoryPage = React.lazy(() => import("./pages/GateHistoryPage"));
+const ResultsPage = React.lazy(() => import("./pages/ResultsPage"));
+const AISpecialistsPage = React.lazy(() => import("./pages/AISpecialistsPage"));
+const AIAdvancedConfigPage = React.lazy(() => import("./pages/AIAdvancedConfigPage"));
+const GateConfigPage = React.lazy(() => import("./pages/GateConfigPage"));
+const ApiConfigPage = React.lazy(() => import("./pages/ApiConfigPage"));
+const SettingsPage = React.lazy(() => import("./pages/SettingsPage"));
+const AIChatPage = React.lazy(() => import("./pages/AIChatPage"));
+const FinancialPage = React.lazy(() => import("./pages/FinancialPage"));
+const AnalyticalEnginePage = React.lazy(() => import("./pages/AnalyticalEnginePage"));
+const MotorAnaliticoPage = React.lazy(() => import("./pages/MotorAnaliticoPage"));
+const InstallPage = React.lazy(() => import("./pages/InstallPage"));
+const PredictionsPage = React.lazy(() => import("./pages/PredictionsPage"));
+const EstrategiasPage = React.lazy(() => import("./pages/EstrategiasPage"));
+const AssistenteApostasPage = React.lazy(() => import("@/pages/AssistenteApostasPage"));
+const NucleoPage = React.lazy(() => import("@/pages/NucleoPage"));
+const NotFound = React.lazy(() => import("./pages/NotFound"));
 // New v10 pages
-import MinhaApostaPage from "./pages/MinhaApostaPage";
-import HistoricoGatesPage from "./pages/HistoricoGatesPage";
-import FinanceiroPage from "./pages/FinanceiroPage";
-import DashboardIAPage from "./pages/DashboardIAPage";
-import ConfiguracaoIAPage from "./pages/ConfiguracaoIAPage";
-import ScoreUltraPage from "./pages/ScoreUltraPage";
-import AlertasAtrasoPage from "./pages/AlertasAtrasoPage";
-import ConferidorV23Page, { useAutoConferenciaV23 } from "./pages/ConferidorV23Page";
-import GodEyePage from "./pages/GodEyePage";
-import GodEyePainel from "./components/GodEyePainel";
-import QuantCorePage from "./pages/QuantCorePage";
-import MinhasApostasPage from "./pages/MinhasApostasPage";
-import IASControlPage from "./pages/IASControlPage";
-import NotificacoesPage from "./pages/NotificacoesPage";
-import ConfigPage from "./pages/ConfigPage";
-import GodCoreLogsPage from "./pages/GodCoreLogsPage";
-import { GodCoreNotificationBell } from "./components/GodCoreNotificationBell";
+const MinhaApostaPage = React.lazy(() => import("./pages/MinhaApostaPage"));
+const HistoricoGatesPage = React.lazy(() => import("./pages/HistoricoGatesPage"));
+const FinanceiroPage = React.lazy(() => import("./pages/FinanceiroPage"));
+const DashboardIAPage = React.lazy(() => import("./pages/DashboardIAPage"));
+const ConfiguracaoIAPage = React.lazy(() => import("./pages/ConfiguracaoIAPage"));
+const ScoreUltraPage = React.lazy(() => import("./pages/ScoreUltraPage"));
+const AlertasAtrasoPage = React.lazy(() => import("./pages/AlertasAtrasoPage"));
+const ConferidorV23Page = React.lazy(() => import("./pages/ConferidorV23Page"));
+const GodEyePage = React.lazy(() => import("./pages/GodEyePage"));
+const GodEyePainel = React.lazy(() => import("./components/GodEyePainel"));
+const QuantCorePage = React.lazy(() => import("./pages/QuantCorePage"));
+const MinhasApostasPage = React.lazy(() => import("./pages/MinhasApostasPage"));
+const IASControlPage = React.lazy(() => import("./pages/IASControlPage"));
+const NotificacoesPage = React.lazy(() => import("./pages/NotificacoesPage"));
+const ConfigPage = React.lazy(() => import("./pages/ConfigPage"));
+const GodCoreLogsPage = React.lazy(() => import("./pages/GodCoreLogsPage"));
+const GodCoreNotificationBell = React.lazy(() => import("./components/GodCoreNotificationBell").then(m => ({default: m.GodCoreNotificationBell})));
 
-import OrchestratorPage from "./orchestrator/OrchestratorPage";
-import { OrchestratorBridge } from "./orchestrator/OrchestratorBridge";
-import OrchestratorAdapterPage from "./adapter/OrchestratorAdapterPage";
-import { NucleusBridge } from "./adapter/NucleusBridge";
-import TitanPage from "./titan/TitanPage";
-import { TitanBridge } from "./titan/TitanBridge";
-import { godActivate } from "./store/godEyeStore";
+const OrchestratorPage = React.lazy(() => import("./orchestrator/OrchestratorPage"));
+const OrchestratorBridge = React.lazy(() => import("./orchestrator/OrchestratorBridge").then(m => ({default: m.OrchestratorBridge})));
+const OrchestratorAdapterPage = React.lazy(() => import("./adapter/OrchestratorAdapterPage"));
+const NucleusBridge = React.lazy(() => import("./adapter/NucleusBridge").then(m => ({default: m.NucleusBridge})));
+const TitanPage = React.lazy(() => import("./titan/TitanPage"));
+const TitanBridge = React.lazy(() => import("./titan/TitanBridge").then(m => ({default: m.TitanBridge})));
 
-// 👁️ Auto-boot do God Eye v6.0 (re-execução a cada 10 min)
-godActivate(10);
+
+
 
 const queryClient = new QueryClient();
+function LoadingScreen(){return <div className="min-h-screen bg-background flex items-center justify-center" role="status"><p className="text-primary">Abrindo sistema privado…</p></div>;}
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   // Inicia sync cloud das IAs assim que houver usuário
   React.useEffect(() => {
     if (user) {
+      import("./store/godEyeStore").then(m => m.godActivate(10)).catch(() => {});
       import("@/lib/iaConfigCloud").then((m) => m.startIAConfigSync()).catch(() => {});
     }
   }, [user]);
@@ -76,12 +77,16 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     </div>
   );
   if (!user) return <Navigate to="/" replace />;
-  return <>{children}</>;
+  return <React.Suspense fallback={<LoadingScreen />}>
+    <OrchestratorBridge /><NucleusBridge /><TitanBridge />
+    <div style={{position:"fixed",top:12,right:12,zIndex:9999}}><GodCoreNotificationBell /></div>
+    {children}
+  </React.Suspense>;
 }
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <LoadingScreen />;
   if (user) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 }
@@ -93,14 +98,8 @@ const App = () => (
         <TooltipProvider>
           <Toaster />
           <Sonner />
-          <div style={{ position: "fixed", top: 12, right: 12, zIndex: 9999 }}>
-            <GodCoreNotificationBell />
-          </div>
-          <OrchestratorBridge />
-          <NucleusBridge />
-          <TitanBridge />
           <BrowserRouter>
-            <Routes>
+            <React.Suspense fallback={<LoadingScreen />}><Routes>
               <Route path="/" element={<PublicRoute><LoginPage /></PublicRoute>} />
               <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>}>
                 <Route index element={<DashboardHome />} />
@@ -147,7 +146,7 @@ const App = () => (
                 <Route path="settings" element={<SettingsPage />} />
               </Route>
               <Route path="*" element={<NotFound />} />
-            </Routes>
+            </Routes></React.Suspense>
           </BrowserRouter>
         </TooltipProvider>
       </ThemeProvider>

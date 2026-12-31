@@ -12,3 +12,8 @@
 - 74 testes passaram; última checagem automática sem erros.
 
 - Conferência dos prêmios: a CAIXA recusa o servidor (403); aguardando o usuário decidir se a fonte alternativa pode ser usada.
+
+# Em andamento
+- Habilitar e validar conferência pelo espelho autorizado com concurso/data e rateio publicado.
+- Investigar abertura no celular, reduzir carga inicial e validar acesso exclusivo do administrador.
+- Celular: usuário confirmou falha tanto pelo ícone quanto pelo navegador; validar ambos sem supor que desktop comprova mobile.

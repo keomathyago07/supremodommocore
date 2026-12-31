@@ -19,29 +19,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
+    let alive=true, epoch=0;
+    const apply=async (candidate:Session|null)=>{
+      const current=++epoch;
+      setLoading(true);
+      let allowed=false;
+      try {
+        if(candidate){
+          const {data,error}=await supabase.functions.invoke('private-session',{headers:{Authorization:`Bearer ${candidate.access_token}`}});
+          allowed=!error&&data?.allowed===true;
+        }
+      } catch { /* Falha fechada: não expõe telas privadas. */ }
+      if(!alive||current!==epoch)return;
+      setSession(allowed?candidate:null);setUser(allowed?candidate?.user??null:null);setLoading(false);
+    };
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,candidate)=>{
+      // Não aguarda chamadas de Auth dentro do callback, evitando deadlock.
+      setTimeout(()=>void apply(candidate),0);
     });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
-
-    return () => subscription.unsubscribe();
+    supabase.auth.getSession().then(({data})=>apply(data.session)).catch(()=>apply(null));
+    return ()=>{alive=false;epoch++;subscription.unsubscribe();};
   }, []);
 
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
+    const {data:access,error:accessError}=await supabase.functions.invoke('private-session');
+    if(accessError||access?.allowed!==true){await supabase.auth.signOut();throw new Error('Acesso exclusivo do administrador ou validação indisponível');}
   };
 
-  const signUp = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signUp({ email, password });
-    if (error) throw error;
+  const signUp = async (_email: string, _password: string) => {
+    throw new Error('Cadastro público desativado. Acesso exclusivo do administrador.');
   };
 
   const signOut = async () => {

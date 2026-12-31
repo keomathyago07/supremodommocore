@@ -1,3 +1,4 @@
+import {isPrivateAccount} from '../_shared/private-access.ts';
 // Envio agendado no servidor: no horário de cada usuário (BRT), gera 1 jogo
 // por loteria que sorteia hoje (com base no histórico) e grava em Minhas Apostas.
 // Roda via agendamento mesmo com o app fechado. Idempotente por usuário+dia+loteria.
@@ -95,6 +96,7 @@ Deno.serve(async (req) => {
     if(!token)return json({error:'Unauthorized'},401);
     const {data,error}=await db.auth.getUser(token);
     if(error||!data.user)return json({error:'Unauthorized'},401);
+    if(!isPrivateAccount(data.user.email,Deno.env.get('PRIVATE_EMAIL')))return json({error:'Acesso exclusivo do administrador'},403);
     userId=data.user.id;
   } else {
     const denied=authenticateCronRequest(req);

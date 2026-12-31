@@ -21,7 +21,10 @@ const isPreviewHost =
 
 if (isPreviewHost || isInIframe) {
   navigator.serviceWorker?.getRegistrations().then((registrations) => {
-    registrations.forEach((r) => r.unregister());
+    registrations.forEach((r) => {
+      const path = new URL(r.active?.scriptURL || r.waiting?.scriptURL || r.installing?.scriptURL || window.location.href).pathname;
+      if (path === '/sw.js' || path === '/sw-advanced.js') void r.unregister();
+    });
   });
 }
 

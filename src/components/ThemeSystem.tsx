@@ -282,12 +282,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const currentTheme = allThemes.find((t) => t.id === currentThemeId) || BUILT_IN_THEMES[0];
 
   useEffect(() => {
+    try {
     const saved = localStorage.getItem('dommo-theme');
     const savedCustom = localStorage.getItem('dommo-custom-themes');
     if (saved) setCurrentThemeId(saved);
     if (savedCustom) {
-      try { setCustomThemes(JSON.parse(savedCustom)); } catch {}
+      try { const parsed=JSON.parse(savedCustom); if(Array.isArray(parsed)) setCustomThemes(parsed.filter(t=>t&&typeof t.id==='string'&&t.vars&&typeof t.vars==='object')); } catch {}
     }
+    } catch { /* Armazenamento bloqueado no navegador: usar tema padrão. */ }
   }, []);
 
   useEffect(() => {

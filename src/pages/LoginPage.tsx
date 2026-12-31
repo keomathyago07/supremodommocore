@@ -11,7 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 // Nenhum email/PIN é embutido no bundle do cliente.
 
 const LoginPage = () => {
-  const { signIn, signUp } = useAuth();
+  const { signIn } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [pin, setPin] = useState('');
@@ -60,22 +60,9 @@ const LoginPage = () => {
       }
 
       if (!authenticated) {
-        try {
-          await signUp(normalizedEmail, canonicalPassword);
-          await new Promise((r) => setTimeout(r, 1000));
-          await signIn(normalizedEmail, canonicalPassword);
-          authenticated = true;
-        } catch (err: any) {
-          const message = String(err?.message || '').toLowerCase();
-
-          if (message.includes('already registered')) {
-            await recoverPrivateAccess(normalizedEmail, normalizedPin);
-            await signIn(normalizedEmail, canonicalPassword);
-            authenticated = true;
-          } else {
-            throw err;
-          }
-        }
+        await recoverPrivateAccess(normalizedEmail, normalizedPin);
+        await signIn(normalizedEmail, canonicalPassword);
+        authenticated = true;
       }
 
       if (!authenticated && lastSignInError) {
@@ -128,7 +115,7 @@ const LoginPage = () => {
       </div>
 
       {/* Right - Login Form */}
-      <div className="flex-1 flex items-center justify-center p-8">
+      <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
         <motion.div
           initial={{ opacity: 0, x: 50 }}
           animate={{ opacity: 1, x: 0 }}
@@ -144,7 +131,7 @@ const LoginPage = () => {
               transition={{ delay: 0.3 }}
             >
               <Brain className="w-8 h-8 text-primary" />
-              <h1 className="text-3xl font-display font-bold text-primary glow-text-primary">
+              <h1 className="text-2xl sm:text-3xl font-display font-bold text-primary glow-text-primary">
                 DOMMO SUPREMO
               </h1>
             </motion.div>
@@ -169,11 +156,13 @@ const LoginPage = () => {
           </div>
 
           {/* Form */}
-          <div className="glass rounded-xl p-8">
+          <div className="glass rounded-xl p-4 sm:p-8">
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1.5">Email</label>
+                <label htmlFor="private-email" className="block text-sm font-medium text-muted-foreground mb-1.5">Email</label>
                 <input
+                  id="private-email"
+                  autoComplete="username"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -185,7 +174,7 @@ const LoginPage = () => {
 
               {/* PIN */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1.5">PIN de Acesso</label>
+                <label htmlFor="private-pin" className="block text-sm font-medium text-muted-foreground mb-1.5">PIN de Acesso</label>
                 <div className="flex gap-2 justify-center mb-3">
                   {[0, 1, 2, 3, 4, 5].map((i) => (
                     <div
@@ -199,6 +188,9 @@ const LoginPage = () => {
                   ))}
                 </div>
                 <input
+                  id="private-pin"
+                  inputMode="numeric"
+                  autoComplete="current-password"
                   type="password"
                   maxLength={6}
                   value={pin}

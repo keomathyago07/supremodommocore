@@ -1,3 +1,4 @@
+import {isPrivateAccount} from '../_shared/private-access.ts';
 // Assistente: responde perguntas sobre as apostas e concursos conferidos do usuário,
 // usando somente dados oficiais gravados no banco.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -17,6 +18,7 @@ Deno.serve(async (req) => {
   });
   const { data: u } = await db.auth.getUser(auth.slice(7));
   if (!u?.user) return json({ error: "Sessão inválida." }, 401);
+  if(!isPrivateAccount(u.user.email,Deno.env.get("PRIVATE_EMAIL")))return json({error:"Acesso exclusivo do administrador"},403);
 
   let messages: UIMessage[];
   try {
