@@ -1,19 +1,15 @@
 # Pendências que dependem de dados ou autorização
-- Notificações no celular com app fechado: conexão de push não concluída pelo usuário; precisa também da permissão em cada aparelho. Avisos no app permanecem disponíveis.
-- Conferir as 389 apostas reais: todas têm data incompatível com o concurso armazenado. Aguardar correção baseada nos bilhetes/dados reais; não atribuir prêmios a outro sorteio.
-- Confirmar a entrega no horário salvo: a geração manual foi validada (próximo concurso lido do último resultado coletado); falta observar o primeiro envio automático no horário da conta.
-- Custo total faturado da Lovable Cloud: não disponível ao app; painel mostra execuções medidas e estimativa apenas das chamadas, não uma fatura.
+- Notificações no celular com app fechado: conexão de push ainda não concluída; cada aparelho também precisa autorizar. Avisos internos continuam disponíveis.
+- Apostas antigas com concurso/data incompatíveis: precisam dos bilhetes corretos; não atribuir prêmios a outro sorteio.
+- Custo total faturado da Lovable Cloud: não disponível ao app; painel distingue execução medida de estimativa de chamadas.
+- Confirmar a recuperação no aparelho físico do usuário após publicar: entrada, menu, Núcleo e apostas foram validados em navegador com tela móvel; o ícone instalado mantém sua versão até receber a atualização.
 
-# Validação concluída
-- Painéis de custos, desempenho e links oficiais integrados ao Núcleo.
-- Horário sincronizado em duas abas autenticadas, geração manual acessível no celular e validação de links exercitada.
-- Coleta, envio e conferência implantados com tarefas autenticadas; chaves inválidas rejeitadas.
-- Conferência isolada gravada uma vez, sem duplicação de avisos/prêmios; resultado exibido em Minhas Apostas.
-- 74 testes passaram; última checagem automática sem erros.
-
-- Conferência dos prêmios: a CAIXA recusa o servidor (403); aguardando o usuário decidir se a fonte alternativa pode ser usada.
-
-# Em andamento
-- Habilitar e validar conferência pelo espelho autorizado com concurso/data e rateio publicado.
-- Investigar abertura no celular, reduzir carga inicial e validar acesso exclusivo do administrador.
-- Celular: usuário confirmou falha tanto pelo ícone quanto pelo navegador; validar ambos sem supor que desktop comprova mobile.
+# Concluído e validado
+- Conferência usa CAIXA e, se necessário, o espelho autorizado loteriascaixa-api; exige concurso/data compatíveis e rateio publicado, sem estimar valores.
+- Quina #7198, Lotofácil #3866, Timemania #2487 e Dia de Sorte #1384 conferidos; nova execução não duplicou registros. Dia de Sorte: mês premiado, R$ 2,50 bruto / R$ 1,75 líquido.
+- Sessão privada validada no servidor; cadastro público e contas anônimas desativados. Entrada, menu e Núcleo exercitados na conta administrativa com tela móvel e desktop.
+- Páginas e motores carregados após a entrada privada; limpeza de workers antigos mantém manifest/ícone, mas retira cache offline antigo nesta recuperação.
+- Falhas de renderização mostram aviso e opção de tentar novamente em vez de tela vazia.
+- Horário 19:30 ativo; banco registra sete envios em 30/12 e execução em 01/01 sem sorteio elegível. Tarefas de envio/coleta/conferência permanecem autenticadas.
+- Painéis de custos, desempenho e fontes oficiais integrados; um jogo diário persistido por modalidade com sincronização privada entre aparelhos.
+- 86 testes passaram e checagem automática sem erros após as últimas alterações.

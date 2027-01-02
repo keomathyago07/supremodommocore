@@ -41,7 +41,7 @@
       "name": "Minhas Apostas",
       "short_name": "Apostas",
       "description": "Ver e confirmar apostas do dia",
-      "url": "/dashboard/bets"
+      "url": "/dashboard/minhas-apostas"
     },
     {
       "name": "Motor Analítico",
